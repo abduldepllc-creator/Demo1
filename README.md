@@ -3,11 +3,11 @@
 A single Point of Sale platform that is rented out to many shops. Each shop
 (tenant) has fully isolated data: products, inventory, sales, customers and staff.
 
-> **Status:** Step 6 of 7 done. Login, route protection, the **Super Admin
-> area** and the **Shop Admin area** work: products and categories, stock,
-> cashiers, customers, sales history with voiding, profit reports and
-> settings. The app runs on **mock data and demo logins** until a Supabase
-> project is connected. The cashier POS is a placeholder until Step 7.
+> **Status:** All 7 steps done. Login, route protection, the **Super Admin
+> area**, the **Shop Admin area** and the **cashier POS** (shifts, checkout,
+> discounts, payment, receipts and reprints) work. The app runs on **mock data
+> and demo logins** until a Supabase project is connected (see
+> [Connecting Supabase](#connecting-supabase)).
 
 ---
 
@@ -23,12 +23,13 @@ A single Point of Sale platform that is rented out to many shops. Each shop
 8. [Authentication and Route Protection](#authentication-and-route-protection)
 9. [Super Admin Area](#super-admin-area)
 10. [Shop Admin Area](#shop-admin-area)
-11. [Database](#database)
-12. [Demo Data and Mock Mode](#demo-data-and-mock-mode)
-13. [Connecting Supabase](#connecting-supabase)
-14. [Environment Variables](#environment-variables)
-15. [Testing](#testing)
-16. [Build Roadmap and Progress Log](#build-roadmap-and-progress-log)
+11. [Cashier POS](#cashier-pos)
+12. [Database](#database)
+13. [Demo Data and Mock Mode](#demo-data-and-mock-mode)
+14. [Connecting Supabase](#connecting-supabase)
+15. [Environment Variables](#environment-variables)
+16. [Testing](#testing)
+17. [Build Roadmap and Progress Log](#build-roadmap-and-progress-log)
 
 ---
 
@@ -111,6 +112,7 @@ To use a real database, follow [Connecting Supabase](#connecting-supabase).
 | `npm run smoke:auth`   | End-to-end login/route check against a **running** app      |
 | `npm run smoke:admin`  | End-to-end Super Admin check against a **running** app      |
 | `npm run smoke:shop`   | End-to-end Shop Admin check against a **running** app       |
+| `npm run smoke:pos`    | End-to-end cashier POS check against a **running** app      |
 
 **Database (offline, no Supabase account needed)**
 
@@ -182,7 +184,8 @@ Multi-Tenent-System/
 │   │   ├── http.mjs              # Shared helpers (submit real forms, cookies)
 │   │   ├── auth.mjs              # npm run smoke:auth
 │   │   ├── admin.mjs             # npm run smoke:admin
-│   │   └── shop.mjs              # npm run smoke:shop
+│   │   ├── shop.mjs              # npm run smoke:shop
+│   │   └── pos.mjs               # npm run smoke:pos
 │   └── run-vitest.mjs            # npm test launcher (Windows drive-letter fix)
 ├── src/
 │   ├── app/                      # Next.js App Router
@@ -219,10 +222,11 @@ Multi-Tenent-System/
 │   │   │       └── settings/     # Shop details, tax, receipt footer, negative stock
 │   │   ├── (cashier)/            # Counter area → /pos/*
 │   │   │   └── pos/
-│   │   │       ├── layout.tsx
-│   │   │       ├── checkout/     # Main billing screen (placeholder until Step 7)
-│   │   │       ├── receipts/     # Reprint recent receipts
-│   │   │       └── shift/        # Open / close shift, cash count
+│   │   │       ├── layout.tsx    # App shell + nav (+ "← Shop Admin" for admins)
+│   │   │       ├── checkout/     # Scan/search, cart, discounts, payment, change
+│   │   │       ├── receipts/     # Recent receipts
+│   │   │       │   └── [saleId]/ # Printable receipt (?print=1 opens the print dialog)
+│   │   │       └── shift/        # Open shift, takings, close with cash count, history
 │   │   ├── api/
 │   │   │   └── webhooks/         # Payment / subscription webhooks
 │   │   ├── unauthorized/         # Access denied / suspended / deactivated
@@ -254,7 +258,11 @@ Multi-Tenent-System/
 │   │   │   ├── range-picker.tsx  # Today / 7 days / 30 days / month / custom dates
 │   │   │   ├── day-bars.tsx      # Net sales per day bar chart (no chart library)
 │   │   │   └── badges.tsx        # Stock and sale-status badges
-│   │   └── pos/                  # Cart, product grid, payment panel, receipt
+│   │   └── pos/
+│   │       ├── checkout.tsx      # The till: product grid, cart, payment (Client Component)
+│   │       ├── receipt.tsx       # 80 mm receipt layout (no cost data)
+│   │       ├── print-controls.tsx # Print button / auto-print
+│   │       └── shift-forms.tsx   # Open shift and close shift forms
 │   │
 │   ├── lib/
 │   │   ├── supabase/
@@ -270,6 +278,8 @@ Multi-Tenent-System/
 │   │   │   └── attention.ts      # "Needs attention" rules, revenue per currency
 │   │   ├── shop/
 │   │   │   └── reports.ts        # Report maths + date ranges (pure, unit-tested)
+│   │   ├── pos/
+│   │   │   └── pricing.ts        # Sale maths identical to create_sale() (screen + mock)
 │   │   ├── errors.ts             # UserError: messages meant for the user
 │   │   ├── forms.ts              # FormState, field errors, checkbox parsing
 │   │   ├── auth/
@@ -284,7 +294,8 @@ Multi-Tenent-System/
 │   │   └── validations/
 │   │       ├── auth.ts           # Zod schema for the sign-in form
 │   │       ├── platform.ts       # Create shop, suspend, delete, subscription
-│   │       └── shop.ts           # Product, category, stock, cashier, customer, void, settings
+│   │       ├── shop.ts           # Product, category, stock, cashier, customer, void, settings
+│   │       └── pos.ts            # Sale request, open shift, close shift
 │   │
 │   ├── actions/                  # Next.js Server Actions (each re-checks the role)
 │   │   ├── auth.ts               # signIn / signOut
@@ -295,13 +306,15 @@ Multi-Tenent-System/
 │   │   │   ├── catalog.ts        # products, categories
 │   │   │   └── operations.ts     # stock, cashiers, customers, void, settings
 │   │   └── cashier/
+│   │       └── pos.ts            # completeSale / openShift / closeShift
 │   ├── services/                 # Data-access layer: same API, mock or Supabase
 │   │   ├── platform/             # Super Admin data
 │   │   │   ├── index.ts          # Picks mock.ts or supabase.ts from the env
 │   │   │   ├── mock.ts           # In-memory implementation
 │   │   │   ├── supabase.ts       # Supabase implementation (RLS + admin API)
 │   │   │   └── types.ts          # ShopStats, ShopDetail, ActivityEntry, …
-│   │   └── shop/                 # Shop Admin data (same four files)
+│   │   ├── shop/                 # Shop Admin data (same four files)
+│   │   └── pos/                  # Till data: products without cost, shifts, sales, receipts
 │   ├── hooks/                    # React hooks (useCart, useBarcodeScanner, ...)
 │   ├── types/
 │   │   ├── database.ts           # Supabase DB types (regenerate: npm run db:types)
@@ -321,7 +334,7 @@ Multi-Tenent-System/
 │
 ├── tests/
 │   ├── unit/                     # Vitest: routes, auth, platform, actions, reports,
-│   │                             #   shop-services, shop-actions
+│   │                             #   shop-services, shop-actions, pos, pricing-parity
 │   ├── stubs/                    # Test stand-ins (e.g. for "server-only")
 │   └── e2e/
 │
@@ -519,6 +532,62 @@ Rules worth knowing:
 
 ---
 
+## Cashier POS
+
+Sign in as `cashier2.greenvalley@example.com` (password `Password123!`). That
+cashier already has an open shift and a 5% discount limit. Shop Admins can use
+the till too, via "Open POS" in their navigation.
+
+| Page         | What you can do                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Checkout** | Scan a barcode or search by name / SKU and press Enter, or tap a product; filter by category; build the cart; take payment               |
+| **Receipts** | Your recent receipts (Shop Admins: everyone's); open one to view or **reprint** it                                                       |
+| **Shift**    | **Open** a shift with the cash in the drawer; see takings by payment method; **close** it with a cash count; history of your past shifts |
+
+How a sale works:
+
+1. **Scan or search.** A USB barcode scanner types the code and presses Enter,
+   which adds the item. Enter also adds the item when the search matches
+   exactly one product.
+2. **Adjust the cart.** Change quantities with − / + or by typing (decimals for
+   items sold by kg, litre and so on). Give a discount on any line as an amount
+   or a %. The till stops a cashier going over their **discount limit** and
+   warns when there isn't enough stock.
+3. **Choose a customer** (optional) and the **payment method**: cash, card,
+   mobile or other. For cash, enter the amount received or tap a quick amount
+   (Exact, or rounded up); the **change** is shown.
+4. **Complete sale.** The screen then shows the receipt number and the change
+   due, with **Print receipt** (opens the receipt and the print dialog) and
+   **New sale**.
+
+Rules worth knowing:
+
+- **The till shows exactly what is charged.** Totals on screen use
+  `src/lib/pos/pricing.ts`, which follows the `create_sale()` database
+  function to the cent (tax-exclusive prices, half-up rounding per line). A
+  test runs 300 random carts through both and requires identical results.
+- **Prices come from the database, never from the browser.** The sale is sent
+  as product, quantity and discount only. The database looks up prices and
+  tax, checks stock and the discount limit, numbers the receipt (`GV-000001`,
+  …) and deducts stock, all in one transaction.
+- **Cashiers must open a shift before selling.** Shop Admins may sell without
+  one; those sales are just not linked to a cash drawer.
+- **Closing a shift** compares the cash counted with the expected cash
+  (opening cash + completed cash sales) and reports whether the drawer is
+  balanced, over or short. The difference is kept in the shift history and
+  the activity log.
+- **Cost and profit never reach the till.** POS products and receipts contain
+  no cost fields, and the production browser bundles were checked for this.
+- **A cashier only sees their own receipts.** Any other receipt, including
+  another shop's, is a 404. Shop Admins see every receipt of their shop.
+- **Receipts are sized for 80 mm thermal printers.** When printing, the app's
+  header and buttons are hidden, so only the receipt is printed. Voided sales
+  reprint with a "VOIDED" mark.
+- **Voiding and refunds** are done by the Shop Admin in Sales (see
+  [Shop Admin Area](#shop-admin-area)); the till itself cannot void.
+
+---
+
 ## Database
 
 ### Migrations
@@ -696,20 +765,28 @@ Supabase mode is selected but the URL or key is missing.
 
 ## Testing
 
-| Command               | Needs                 | Covers                                                                                                                                                                       |
-| --------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`            | nothing               | 81 unit tests: routes, cookies, credentials, platform and shop services, report maths, date ranges, **tenant isolation**, **role checks on every action**, checkbox handling |
-| `npm run db:check`    | nothing               | 34 database tests: tenant isolation, RLS, cost hiding, sale rules, suspension                                                                                                |
-| `npm run smoke:auth`  | `npm run dev` running | 20 end-to-end checks: real login form, redirects, every role blocked from the other areas                                                                                    |
-| `npm run smoke:admin` | `npm run dev` running | 23 end-to-end checks: every admin page, then create → owner signs in → suspend → reactivate → subscription → delete, plus a forged-request test                              |
-| `npm run smoke:shop`  | `npm run dev` running | 33 end-to-end checks: every Shop Admin page, categories, products, stock changes, cashier lifecycle, customers, voiding, reports, settings, tenant isolation                 |
+| Command               | Needs                 | Covers                                                                                                                                                                                                                                                                   |
+| --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm test`            | nothing               | 104 unit tests: routes, cookies, credentials, platform, shop and POS services, report maths, date ranges, **tenant isolation**, **role checks on every action**, checkbox handling, and **pricing parity** (300 random carts through the real `create_sale()` in PGlite) |
+| `npm run db:check`    | nothing               | 34 database tests: tenant isolation, RLS, cost hiding, sale rules, suspension                                                                                                                                                                                            |
+| `npm run smoke:auth`  | `npm run dev` running | 20 end-to-end checks: real login form, redirects, every role blocked from the other areas                                                                                                                                                                                |
+| `npm run smoke:admin` | `npm run dev` running | 23 end-to-end checks: every admin page, then create → owner signs in → suspend → reactivate → subscription → delete, plus a forged-request test                                                                                                                          |
+| `npm run smoke:shop`  | `npm run dev` running | 33 end-to-end checks: every Shop Admin page, categories, products, stock changes, cashier lifecycle, customers, voiding, reports, settings, tenant isolation                                                                                                             |
+| `npm run smoke:pos`   | `npm run dev` running | 17 end-to-end checks: selling through the real "Complete sale" action, discount / stock / payment limits, receipts and reprint, open and close a shift, who may see what                                                                                                 |
 
 The smoke tests submit the app's real forms over HTTP, like a browser with
 JavaScript off. They default to `http://localhost:3000`; pass another URL as an
 argument: `node scripts/smoke/shop.mjs http://localhost:3001`.
-`smoke:admin` and `smoke:shop` change data, so restart `npm run dev` afterwards
-for a clean demo. Only one `next dev` can run per project folder; stop any
-other one first.
+
+- `smoke:pos` calls the "Complete sale" Server Action directly. It finds the
+  action's id in Next.js's build files, which may need updating after a
+  Next.js upgrade.
+- `smoke:admin`, `smoke:shop` and `smoke:pos` change data, so restart
+  `npm run dev` afterwards for a clean demo.
+- When running several suites on one server, run `smoke:pos` **before**
+  `smoke:shop`, because `smoke:shop` changes the receipt footer that
+  `smoke:pos` checks.
+- Only one `next dev` can run per project folder; stop any other one first.
 
 ---
 
@@ -717,15 +794,15 @@ other one first.
 
 Each step is logged here when it is completed.
 
-| #   | Step                                                                       | Status     |
-| --- | -------------------------------------------------------------------------- | ---------- |
-| 1   | Folder structure and README                                                | ✅ Done    |
-| 2   | Initialize Next.js (TypeScript, Tailwind, ESLint) and install dependencies | ✅ Done    |
-| 3   | Database layer: migrations, RLS, seed, mock data, env, Supabase clients    | ✅ Done    |
-| 4   | Authentication, role-based `proxy.ts` and route guards                     | ✅ Done    |
-| 5   | Super Admin module (shops, subscriptions, activity)                        | ✅ Done    |
-| 6   | Shop Admin module (products, inventory, staff, reports)                    | ✅ Done    |
-| 7   | Cashier POS module (checkout, receipts, shifts)                            | ⏳ Pending |
+| #   | Step                                                                       | Status  |
+| --- | -------------------------------------------------------------------------- | ------- |
+| 1   | Folder structure and README                                                | ✅ Done |
+| 2   | Initialize Next.js (TypeScript, Tailwind, ESLint) and install dependencies | ✅ Done |
+| 3   | Database layer: migrations, RLS, seed, mock data, env, Supabase clients    | ✅ Done |
+| 4   | Authentication, role-based `proxy.ts` and route guards                     | ✅ Done |
+| 5   | Super Admin module (shops, subscriptions, activity)                        | ✅ Done |
+| 6   | Shop Admin module (products, inventory, staff, reports)                    | ✅ Done |
+| 7   | Cashier POS module (checkout, receipts, shifts)                            | ✅ Done |
 
 > The roadmap had 8 steps. The original Steps 3 (Supabase setup) and 4
 > (migrations) were done together as Step 3, so the later steps moved up one.
@@ -959,3 +1036,66 @@ Each step is logged here when it is completed.
 - **Not yet verified against a real Supabase project** (none connected). The
   Supabase service is type-checked against the database types and uses only
   operations the RLS policies (tested in `db:check`) allow for a Shop Admin.
+
+### Step 7: Cashier POS (2026-12-10)
+
+- **Pages** (all under `/pos`, for cashiers and Shop Admins, each guarded by
+  `requireShopRole(["cashier", "shop_admin"])`): checkout, receipts (list and
+  printable receipt) and shift. Shop Admins get a "← Shop Admin" link. See
+  [Cashier POS](#cashier-pos).
+- **Checkout screen** (`src/components/pos/checkout.tsx`): barcode-scanner and
+  keyboard friendly search, category filter, product grid with live stock,
+  cart with quantities (decimals for weighed items) and per-line discounts
+  (amount or %), customer, payment method, cash received with quick amounts,
+  and change. After the sale it shows the receipt number, the change due,
+  Print receipt and New sale.
+- **Pricing** (`src/lib/pos/pricing.ts`): the same maths and rounding as the
+  `create_sale()` database function. It uses decimal-safe half-up rounding,
+  because plain `Math.round(x * 100) / 100` turns 1.005 into 1.00 instead of
+  1.01. Used by the screen and by the mock sale.
+- **Shifts:** open with the cash in the drawer; takings by payment method;
+  close with a cash count, which reports balanced, over or short; shift
+  history. Opening and closing are written to the activity log.
+- **Receipts:** an 80 mm thermal-printer layout with no cost data. `?print=1`
+  opens the print dialog automatically. Print styles hide the app frame.
+  Cashiers can view and reprint only their own receipts.
+- **Actions** (`src/actions/cashier/pos.ts`): `completeSaleAction` (called by
+  the checkout screen with the cart; input re-validated with Zod),
+  `openShiftAction` and `closeShiftAction`. Each re-checks the role and takes
+  the shop from the session.
+- **Services layer** (`src/services/pos/`):
+  - `mock.ts` reproduces `open_shift`, `close_shift` and `create_sale`
+    rule-for-rule: shift required for cashiers, prices from stored data,
+    items in product-id order, cumulative stock check for repeated products,
+    discount limit, receipt numbering, cost snapshot, stock movements.
+    A failed sale changes nothing.
+  - `supabase.ts` calls those database functions through RPC, and reads
+    products with explicit columns (never cost).
+- **App shell:** a `navExtra` slot, and print styles (`print:hidden`) so only
+  the receipt prints.
+- **Bugs found and fixed during the step:**
+  - A sale's totals were copied into the record under the wrong field names
+    (`discountTotal` instead of `discount_total`), so mock sales would have
+    had no discount or tax totals. Caught by the TypeScript compiler.
+  - Item ordering in the mock now uses byte order, like Postgres `uuid`
+    ordering, instead of locale order.
+- **Testing:**
+  - Unit tests grew from 81 to 104: POS services (shifts, every sale rule and
+    that a failed sale changes nothing, receipts visibility, no cost data), the
+    `completeSaleAction` (roles, malformed input, a browser-sent price is
+    ignored) and **pricing parity**: 300 random carts through the real
+    `create_sale()` in PGlite and through `pricing.ts` must match to the cent.
+  - Switching to naive rounding made the parity test fail with real one-cent
+    differences (e.g. 44.09 vs 44.10), which proves it catches them.
+  - New end-to-end suite `npm run smoke:pos` (17 checks). It calls the real
+    "Complete sale" action over HTTP; the helper `callAction()` was added to
+    `scripts/smoke/http.mjs`.
+- **Verified:** `npm test` 104/104; `npm run smoke:pos` 17/17 on a fresh dev
+  server; `typecheck`, `lint` and `build` pass. The production browser
+  bundles contain no cost fields on any POS page (the only `costPrice` matches
+  are the Shop Admin product form's field names).
+- **Not verified in this step:** the final combined run of all four smoke
+  suites on one server was interrupted before it finished. Earlier runs
+  passed `smoke:auth` 20/20, `smoke:admin` 23/23 and `smoke:shop` 33/33. Not
+  yet verified against a real Supabase project (none connected).
+- **Code** is on GitHub: https://github.com/abduldepllc-creator/Demo1
