@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+build
+package-lock.json
+next-env.d.ts
+supabase/.temp
+src/lib/mock/data.json
+supabase/config.jsonc
