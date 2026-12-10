@@ -398,9 +398,9 @@ await test("a valid sale uses database prices, deducts stock and hides cost from
     );
     const sale = rows[0];
     assertEqual(sale.subtotal, "400.00", "subtotal (2 × 200.00)");
-    assertEqual(sale.tax_total, "20.00", "tax (5%)");
-    assertEqual(sale.total, "420.00", "total");
-    assertEqual(sale.change_due, "80.00", "change");
+    assertEqual(sale.tax_total, "72.00", "tax (18%)");
+    assertEqual(sale.total, "472.00", "total");
+    assertEqual(sale.change_due, "28.00", "change");
     const after = (
       await tx.query("select stock_quantity from public.products where id = $1", [P.bananas])
     ).rows[0];
@@ -538,7 +538,7 @@ await test("super admin gets per-shop aggregates from get_platform_stats()", asy
     assertEqual(rows.length, 3, "rows");
     const gv = rows.find((r) => r.shop_id === SHOP.gv);
     assertEqual(Number(gv.sales_count_30d), 5, "GV completed sales");
-    assertEqual(gv.revenue_30d, "5307.75", "GV revenue");
+    assertEqual(gv.revenue_30d, "5912.90", "GV revenue");
   });
 });
 

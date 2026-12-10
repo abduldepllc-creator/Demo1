@@ -268,14 +268,14 @@ await check("add a customer; duplicate phone refused", async () => {
   const ok = await submitForm(
     "/shop/customers",
     'name="notes"',
-    { name: `Smoke Customer ${tag}`, phone: `+1 555 ${tag.slice(-4)}`, email: "", notes: "" },
+    { name: `Smoke Customer ${tag}`, phone: `+92 301 000${tag.slice(-4)}`, email: "", notes: "" },
     owner,
   );
   assert(ok.body.includes("added"), `status ${ok.status}`);
   const dup = await submitForm(
     "/shop/customers",
     'name="notes"',
-    { name: "Dup", phone: "+1 555 1001", email: "", notes: "" },
+    { name: "Dup", phone: "+92 300 1234567", email: "", notes: "" },
     owner,
   );
   assert(dup.body.includes("already has this phone"), "duplicate phone accepted");
@@ -299,7 +299,7 @@ await check("void a sale with a reason", async () => {
 await check("reports show profit for a custom range", async () => {
   const html = await (await get("/shop/reports?from=2020-01-01&to=2020-01-31", owner)).text();
   assert(
-    html.includes("2020-01-01 – 2020-01-31") && html.includes("No sales in this period"),
+    html.includes("1 Jan 2020 – 31 Jan 2020") && html.includes("No sales in this period"),
     "custom range broken",
   );
   const month = await (await get("/shop/reports?range=30d", owner)).text();
@@ -315,7 +315,7 @@ await check("save settings (receipt footer); currency stays PKR", async () => {
       phone: "",
       address: "",
       currency: "USD", // tampered: must be ignored
-      taxRate: "5",
+      taxRate: "18",
       receiptFooter: `Smoke footer ${tag}`,
     },
     owner,

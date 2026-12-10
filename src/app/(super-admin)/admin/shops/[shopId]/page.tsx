@@ -20,6 +20,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/shared/placeholder-page";
 import { ActivityTable } from "@/components/super-admin/activity-table";
+import { OwnerPasswordReset } from "@/components/super-admin/owner-password-reset";
 import { ShopAccessActions } from "@/components/super-admin/shop-access-forms";
 import { ShopStatusBadge, SubscriptionStatusBadge } from "@/components/super-admin/status-badges";
 import { SubscriptionForm } from "@/components/super-admin/subscription-form";
@@ -229,7 +230,7 @@ async function ShopDetail({ params, searchParams }: PageProps<"/admin/shops/[sho
           <CardHeader
             title="Staff"
             icon={Users}
-            description="Shop Admins manage their own cashiers from their dashboard."
+            description="Shop Admins manage their own cashiers. Reset an owner's password here if they forget it."
           />
           {staff.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-slate-500">No staff accounts.</p>
@@ -248,6 +249,16 @@ async function ShopDetail({ params, searchParams }: PageProps<"/admin/shops/[sho
                     {ROLE_LABELS[member.role]}
                   </Badge>
                   {member.isActive ? null : <Badge tone="danger">Deactivated</Badge>}
+                  {member.role === "shop_admin" ? (
+                    <OwnerPasswordReset
+                      shopId={shop.id}
+                      owner={{
+                        id: member.id,
+                        name: member.fullName || member.email,
+                        email: member.email,
+                      }}
+                    />
+                  ) : null}
                 </li>
               ))}
             </ul>

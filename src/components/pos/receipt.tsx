@@ -1,5 +1,5 @@
 import type { Receipt as ReceiptData } from "@/services/pos/types";
-import { formatMoney } from "@/lib/utils/format";
+import { formatDateTime, formatMoney } from "@/lib/utils/format";
 
 const PAYMENT: Record<string, string> = {
   cash: "Cash",
@@ -15,9 +15,7 @@ const PAYMENT: Record<string, string> = {
 export function Receipt({ data }: { data: ReceiptData }) {
   const { sale, items, shop } = data;
   const money = formatMoney;
-  const when = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(sale.created_at),
-  );
+  const when = formatDateTime(sale.created_at);
 
   return (
     <article

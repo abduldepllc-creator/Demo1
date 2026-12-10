@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requiredNumber } from "./number";
 import { Constants } from "@/types/database";
 
 /** Turns "Green Valley Grocery!" into "green-valley-grocery". */
@@ -11,6 +12,14 @@ export function slugify(value: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 }
+
+/** Rules for every password the platform sets (new owner, password reset). */
+export const passwordSchema = z
+  .string()
+  .min(8, "At least 8 characters")
+  .max(72, "At most 72 characters")
+  .regex(/[A-Za-z]/, "Include at least one letter")
+  .regex(/[0-9]/, "Include at least one number");
 
 const optionalText = (max: number) =>
   z
@@ -42,7 +51,9 @@ export const createShopSchema = z.object({
     .pipe(z.email("Enter a valid email address").nullable()),
   phone: optionalText(40),
   address: optionalText(300),
-  taxRate: z.coerce.number().min(0, "Tax cannot be negative").max(100, "Tax cannot exceed 100%"),
+  taxRate: requiredNumber("Enter a tax rate").pipe(
+    z.number().min(0, "Tax cannot be negative").max(100, "Tax cannot exceed 100%"),
+  ),
   receiptPrefix: z
     .string()
     .trim()
@@ -56,12 +67,7 @@ export const createShopSchema = z.object({
   // First Shop Admin account
   ownerName: z.string().trim().min(2, "Enter the owner's name").max(100),
   ownerEmail: email,
-  ownerPassword: z
-    .string()
-    .min(8, "At least 8 characters")
-    .max(72, "At most 72 characters")
-    .regex(/[A-Za-z]/, "Include at least one letter")
-    .regex(/[0-9]/, "Include at least one number"),
+  ownerPassword: passwordSchema,
 });
 
 export type CreateShopInput = z.infer<typeof createShopSchema>;
@@ -88,3 +94,12 @@ export const updateSubscriptionSchema = z.object({
 });
 
 export type UpdateSubscriptionInput = z.infer<typeof updateSubscriptionSchema>;
+
+/** Super Admin sets a new password for one of a shop's owners (Shop Admins). */
+export const resetOwnerPasswordSchema = z.object({
+  shopId: z.uuid(),
+  ownerId: z.uuid(),
+  password: passwordSchema,
+});
+
+export type ResetOwnerPasswordInput = z.infer<typeof resetOwnerPasswordSchema>;

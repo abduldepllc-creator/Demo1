@@ -47,6 +47,18 @@ export const EMPTY_PRODUCT: ProductFormValues = {
 
 const UNITS = ["pcs", "kg", "g", "l", "ml", "m", "box", "pack", "job"];
 
+/**
+ * Barcode scanners press Enter after each scan. In the code fields, Enter moves
+ * to the next field instead of submitting a half-filled form.
+ */
+function enterMovesTo(nextId: string) {
+  return (ev: React.KeyboardEvent<HTMLInputElement>) => {
+    if (ev.key !== "Enter") return;
+    ev.preventDefault();
+    document.getElementById(nextId)?.focus();
+  };
+}
+
 export function ProductForm({
   initial,
   categories,
@@ -109,18 +121,23 @@ export function ProductForm({
               </Field>
             </div>
             <Field id="sku" label="SKU (optional)" error={e.sku} hint="Your own product code">
-              <Input {...fieldAria("sku", e.sku)} defaultValue={String(v.sku)} />
+              <Input
+                {...fieldAria("sku", e.sku)}
+                defaultValue={String(v.sku)}
+                onKeyDown={enterMovesTo("barcode")}
+              />
             </Field>
             <Field
               id="barcode"
               label="Barcode (optional)"
               error={e.barcode}
-              hint="Scanned at the till"
+              hint="Scan it here or type the number under the bars"
             >
               <Input
                 {...fieldAria("barcode", e.barcode)}
                 defaultValue={String(v.barcode)}
                 inputMode="numeric"
+                onKeyDown={enterMovesTo("categoryId")}
               />
             </Field>
             <Field id="categoryId" label="Category" error={e.categoryId}>

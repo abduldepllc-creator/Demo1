@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requiredNumber } from "./number";
 import { Constants } from "@/types/database";
 
 /** Input of the "Complete sale" action. Everything is re-checked by create_sale(). */
@@ -20,10 +21,9 @@ export const saleRequestSchema = z.object({
 });
 
 const cash = (label: string) =>
-  z.coerce
-    .number({ message: `Enter the ${label}` })
-    .min(0, "Cannot be negative")
-    .max(99_999_999, "Too large");
+  requiredNumber(`Enter the ${label}`).pipe(
+    z.number().min(0, "Cannot be negative").max(99_999_999, "Too large"),
+  );
 
 export const openShiftSchema = z.object({ openingCash: cash("cash in the drawer") });
 

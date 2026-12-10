@@ -21,5 +21,6 @@ export const createShop = impl.createShop;
 export const setShopStatus = impl.setShopStatus;
 export const deleteShop = impl.deleteShop;
 export const updateSubscription = impl.updateSubscription;
+export const resetOwnerPassword = impl.resetOwnerPassword;
 
 export * from "./types";

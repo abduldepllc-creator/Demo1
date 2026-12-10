@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { checkbox } from "@/lib/forms";
+import { requiredNumber } from "./number";
 
 /** "" → null for optional text inputs. */
 const optionalText = (max: number) =>
@@ -19,15 +20,12 @@ const optionalNumber = (schema: z.ZodNumber) =>
     .transform((v) => (v ? Number(v) : null))
     .pipe(schema.nullable());
 
-const money = z.coerce
-  .number({ message: "Enter an amount" })
-  .min(0, "Cannot be negative")
-  .max(99_999_999, "Too large")
+const money = requiredNumber("Enter an amount")
+  .pipe(z.number().min(0, "Cannot be negative").max(99_999_999, "Too large"))
   .transform((v) => Math.round(v * 100) / 100);
 
-const quantity = z.coerce
-  .number({ message: "Enter a quantity" })
-  .max(9_999_999, "Too large")
+const quantity = requiredNumber("Enter a quantity")
+  .pipe(z.number().max(9_999_999, "Too large"))
   .transform((v) => Math.round(v * 1000) / 1000);
 
 const id = z.uuid("Invalid id");
@@ -96,10 +94,9 @@ const password = z
   .regex(/[A-Za-z]/, "Include at least one letter")
   .regex(/[0-9]/, "Include at least one number");
 
-const discountLimit = z.coerce
-  .number({ message: "Enter a percentage" })
-  .min(0, "0–100")
-  .max(100, "0–100");
+const discountLimit = requiredNumber("Enter a percentage").pipe(
+  z.number().min(0, "0–100").max(100, "0–100"),
+);
 
 export const createCashierSchema = z.object({
   fullName: z.string().trim().min(2, "Enter the cashier's name").max(100),
@@ -157,7 +154,7 @@ export const shopSettingsSchema = z.object({
     .pipe(z.email("Enter a valid email address").nullable()),
   phone: optionalText(40),
   address: optionalText(300),
-  taxRate: z.coerce.number().min(0, "0–100").max(100, "0–100"),
+  taxRate: requiredNumber("Enter a tax rate").pipe(z.number().min(0, "0–100").max(100, "0–100")),
   receiptFooter: optionalText(300),
   allowNegativeStock: checkbox,
 });

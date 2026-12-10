@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, CreditCard, Eye, EyeOff, Sparkles, Store, UserRound } from "lucide-react";
+import { Check, CreditCard, Store, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createShopAction } from "@/actions/super-admin/shops";
+import { PasswordInput } from "@/components/shared/password-input";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -16,18 +17,6 @@ import { slugify } from "@/lib/validations/platform";
 import { CURRENCY, CURRENCY_NAME, CURRENCY_SYMBOL, formatMoney } from "@/lib/utils/format";
 
 export type PlanOption = { id: string; name: string; priceMonthly: number };
-
-/** A readable random password: letters + digits, always at least one of each. */
-function generatePassword(): string {
-  const letters = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ";
-  const digits = "23456789";
-  const pool = letters + digits;
-  const bytes = crypto.getRandomValues(new Uint32Array(12));
-  const chars = Array.from(bytes, (b) => pool[b % pool.length]);
-  chars[0] = letters[bytes[0] % letters.length];
-  chars[11] = digits[bytes[11] % digits.length];
-  return chars.join("");
-}
 
 export function CreateShopForm({ plans }: { plans: PlanOption[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createShopAction, {});
@@ -43,7 +32,6 @@ export function CreateShopForm({ plans }: { plans: PlanOption[] }) {
   const [planId, setPlanId] = useState(v.planId ?? plans[0]?.id ?? "");
   const [trialDays, setTrialDays] = useState(v.trialDays ?? "14");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
 
   // Restore the typed values when the server sends the form back with errors.
   const [lastState, setLastState] = useState(state);
@@ -139,14 +127,19 @@ export function CreateShopForm({ plans }: { plans: PlanOption[] }) {
                 className="bg-slate-50 text-slate-600"
               />
             </Field>
-            <Field id="taxRate" label="Default tax rate (%)" error={e.taxRate}>
+            <Field
+              id="taxRate"
+              label="Default tax rate (%)"
+              error={e.taxRate}
+              hint="18% is Pakistan's standard sales tax (GST); the shop can change it"
+            >
               <Input
                 {...fieldAria("taxRate", e.taxRate)}
                 type="number"
                 min={0}
                 max={100}
                 step="0.01"
-                defaultValue={v.taxRate ?? "0"}
+                defaultValue={v.taxRate ?? "18"}
               />
             </Field>
             <Field
@@ -248,43 +241,13 @@ export function CreateShopForm({ plans }: { plans: PlanOption[] }) {
               />
             </Field>
             <div className="sm:col-span-2">
-              <Field
+              <PasswordInput
                 id="ownerPassword"
                 label="Temporary password"
                 error={e.ownerPassword}
-                hint="At least 8 characters, with a letter and a number"
-              >
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Input
-                      {...fieldAria("ownerPassword", e.ownerPassword)}
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="new-password"
-                      value={password}
-                      onChange={(ev) => setPassword(ev.target.value)}
-                      className="pr-10 font-mono"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((s) => !s)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-600"
-                    >
-                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    </button>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => {
-                      setPassword(generatePassword());
-                      setShowPassword(true);
-                    }}
-                  >
-                    <Sparkles className="size-4" aria-hidden /> Generate
-                  </Button>
-                </div>
-              </Field>
+                value={password}
+                onChange={setPassword}
+              />
             </div>
           </div>
         </FormSection>

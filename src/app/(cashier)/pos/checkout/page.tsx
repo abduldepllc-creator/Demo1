@@ -1,3 +1,4 @@
+import { Clock, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -38,21 +39,10 @@ async function CheckoutScreen() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p className="text-slate-600">
-          <span className="font-medium text-slate-900">{context.shop.name}</span>
-          {context.shift ? ` · shift open since ${formatDateTime(context.shift.opened_at)}` : ""}
-        </p>
-        {context.shift ? (
-          <Link href="/pos/shift" className="text-slate-600 hover:underline">
-            Close shift
-          </Link>
-        ) : null}
-      </div>
-
       {needsShift ? (
         <Card className="max-w-md border-amber-200">
           <CardHeader
+            icon={Wallet}
             title="Open your shift"
             description="Count the cash in the drawer before your first sale."
           />
@@ -72,6 +62,33 @@ async function CheckoutScreen() {
       ) : null}
 
       <Checkout
+        header={
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="flex min-w-0 items-center gap-3">
+              <h1 className="truncate text-lg font-semibold tracking-tight text-slate-900">
+                {context.shop.name}
+              </h1>
+              {context.shift ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 ring-inset">
+                  <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+                  Drawer open
+                </span>
+              ) : null}
+            </div>
+            {context.shift ? (
+              <p className="flex items-center gap-3 text-sm text-slate-500">
+                <span>shift open since {formatDateTime(context.shift.opened_at)}</span>
+                <Link
+                  href="/pos/shift"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 ring-1 ring-slate-200 transition-colors hover:bg-white hover:text-slate-900"
+                >
+                  <Clock className="size-4" aria-hidden />
+                  Close shift
+                </Link>
+              </p>
+            ) : null}
+          </div>
+        }
         products={products}
         categories={categories}
         customers={customers}

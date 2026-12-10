@@ -1,3 +1,4 @@
+import { formatDayKey, weekdayOf } from "@/lib/utils/dates";
 import { formatMoney } from "@/lib/utils/format";
 import type { DayRow } from "@/lib/shop/reports";
 
@@ -7,8 +8,6 @@ import type { DayRow } from "@/lib/shop/reports";
  */
 export function DayBars({ days }: { days: DayRow[] }) {
   const max = Math.max(...days.map((d) => d.netSales), 0);
-  const fmt = (day: string, opts: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("en-US", opts).format(new Date(`${day}T12:00:00`));
   // With many days, label only some columns so the axis stays readable.
   const labelEvery = days.length <= 14 ? 1 : Math.ceil(days.length / 10);
   const total = days.reduce((s, d) => s + d.netSales, 0);
@@ -24,7 +23,7 @@ export function DayBars({ days }: { days: DayRow[] }) {
           <p className="text-slate-500">
             Best day{" "}
             <span className="font-semibold text-slate-900">
-              {fmt(best.day, { weekday: "short", month: "short", day: "numeric" })}
+              {formatDayKey(best.day, "weekday")}
             </span>
           </p>
         ) : null}
@@ -32,7 +31,7 @@ export function DayBars({ days }: { days: DayRow[] }) {
       <ul className="flex h-48 items-end gap-1.5 sm:gap-2" aria-label="Net sales per day">
         {days.map((d, i) => {
           const pct = max > 0 ? Math.max((d.netSales / max) * 100, d.netSales > 0 ? 3 : 0) : 0;
-          const title = `${fmt(d.day, { weekday: "short", month: "short", day: "numeric" })}: ${formatMoney(d.netSales)} · ${d.salesCount} sales`;
+          const title = `${formatDayKey(d.day, "weekday")}: ${formatMoney(d.netSales)} · ${d.salesCount} sales`;
           return (
             <li
               key={d.day}
@@ -58,10 +57,9 @@ export function DayBars({ days }: { days: DayRow[] }) {
                 aria-hidden
               >
                 {i % labelEvery === 0
-                  ? fmt(
-                      d.day,
-                      days.length <= 7 ? { weekday: "short" } : { day: "numeric", month: "short" },
-                    )
+                  ? days.length <= 7
+                    ? weekdayOf(d.day)
+                    : formatDayKey(d.day, "short")
                   : " "}
               </span>
             </li>

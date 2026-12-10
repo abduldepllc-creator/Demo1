@@ -20,7 +20,7 @@ import {
 
 console.log(`\nPOS smoke test against ${BASE}\n`);
 
-const MILK = "50000000-0000-4000-8000-000000000104"; // Rs 280 + 5% tax
+const MILK = "50000000-0000-4000-8000-000000000104"; // Rs 280 + 18% tax
 const WATER = "50000000-0000-4000-8000-000000000110"; // Rs 70, 0% tax
 const CHOCOLATE = "50000000-0000-4000-8000-000000000113"; // out of stock
 const CHECKOUT_DIR = "(cashier)/pos/checkout";
@@ -66,9 +66,9 @@ await check("complete a sale: database prices, tax and change", async () => {
     ],
     { amountPaid: 1000 },
   );
-  // Milk 560 + 5% tax 28 = 588; water 210, no tax → 798; change 202
+  // Milk 560 + 18% tax 100.80 = 660.80; water 210, no tax → 870.80; change 129.20
   assert(r.ok === true, JSON.stringify(r));
-  assert(r.total === 798 && r.changeDue === 202, `total ${r.total} change ${r.changeDue}`);
+  assert(r.total === 870.8 && r.changeDue === 129.2, `total ${r.total} change ${r.changeDue}`);
   assert(/^GV-\d{6}$/.test(r.receiptNumber), r.receiptNumber);
   saleId = r.saleId;
 });
@@ -94,7 +94,7 @@ await check("a price sent by the browser is ignored", async () => {
   const r = await sell(priya, [
     { productId: MILK, quantity: 1, discountAmount: 0, unitPrice: 0.01 },
   ]);
-  assert(r.ok === true && r.total === 294, JSON.stringify(r));
+  assert(r.ok === true && r.total === 330.4, JSON.stringify(r));
 });
 
 console.log("\nReceipts");
@@ -104,9 +104,9 @@ await check("receipt shows items, totals, payment and the shop footer", async ()
     "Whole Milk 1L",
     "Mineral Water 500ml",
     "TOTAL",
-    "Rs 798.00",
+    "Rs 870.80",
     "Change",
-    "Rs 202.00",
+    "Rs 129.20",
     "Priya Shah",
     "Thank you for shopping local!",
   ]) {
@@ -139,21 +139,21 @@ await check("open a shift with a Rs 5,000 float, then sell", async () => {
   ).catch(() => null);
   assert(!again || !again.body.includes("Shift opened"), "a second shift could be opened");
   const r = await sell(sam, [{ productId: MILK, quantity: 1, discountAmount: 0 }], {
-    amountPaid: 300,
+    amountPaid: 400,
   });
   assert(r.ok === true, JSON.stringify(r));
 });
 await check("shift page expects float + cash sales; closing reports the difference", async () => {
   const text = visibleText(await (await get("/pos/shift", sam)).text());
-  assert(text.includes("Rs 5,294.00"), "expected cash should be 5,000 + 294");
+  assert(text.includes("Rs 5,330.40"), "expected cash should be 5,000 + 330.40");
   const closed = await submitForm(
     "/pos/shift",
     'name="countedCash"',
-    { countedCash: "5194", notes: "Rs 100 missing" },
+    { countedCash: "5230.40", notes: "Rs 100 missing" },
     sam,
   );
   assert(
-    closed.body.includes("Expected Rs 5,294.00, counted Rs 5,194.00") &&
+    closed.body.includes("Expected Rs 5,330.40, counted Rs 5,230.40") &&
       closed.body.includes("Rs 100.00 short"),
     "close message",
   );

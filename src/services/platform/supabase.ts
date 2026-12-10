@@ -8,7 +8,11 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import type { CreateShopInput, UpdateSubscriptionInput } from "@/lib/validations/platform";
+import type {
+  CreateShopInput,
+  ResetOwnerPasswordInput,
+  UpdateSubscriptionInput,
+} from "@/lib/validations/platform";
 import type { Json } from "@/types/database";
 import type { Plan, Shop, ShopStatus } from "@/types/models";
 import {
@@ -18,6 +22,7 @@ import {
   type NewActivity,
   type ShopDetail,
   type ShopStats,
+  type StaffMember,
 } from "./types";
 import { CURRENCY } from "@/lib/utils/format";
 
@@ -277,4 +282,35 @@ export async function updateSubscription(input: UpdateSubscriptionInput): Promis
     fail("Updating subscription", error);
   }
   if (!data) throw new PlatformError("This shop has no subscription");
+}
+
+/**
+ * Sets a new password for one of the shop's owners (Shop Admins). The target
+ * is looked up with the Super Admin's own session (RLS applies) and must be a
+ * Shop Admin of THIS shop; only then is the secret-key client used to change
+ * the Auth password.
+ */
+export async function resetOwnerPassword(input: ResetOwnerPasswordInput): Promise<StaffMember> {
+  const supabase = await createClient();
+  const { data: owner, error } = await supabase
+    .from("profiles")
+    .select("id, full_name, email, role, is_active")
+    .eq("id", input.ownerId)
+    .eq("shop_id", input.shopId)
+    .eq("role", "shop_admin")
+    .maybeSingle();
+  if (error) fail("Loading shop owner", error);
+  if (!owner) throw new PlatformError("Shop owner not found");
+
+  const { error: updateError } = await createAdminClient().auth.admin.updateUserById(owner.id, {
+    password: input.password,
+  });
+  if (updateError) throw new Error(`Resetting password: ${updateError.message}`);
+  return {
+    id: owner.id,
+    fullName: owner.full_name,
+    email: owner.email,
+    role: owner.role,
+    isActive: owner.is_active,
+  };
 }

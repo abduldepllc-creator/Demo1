@@ -1,17 +1,25 @@
 "use client";
 
+import { Clock, ReceiptText, ShoppingCart, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { matchesPrefix } from "@/constants/routes";
 import { cn } from "@/lib/utils/cn";
 
-export type NavItem = { href: string; label: string };
+/** Icons by name: a server layout can't pass icon components to this client component. */
+const ICONS = { checkout: ShoppingCart, receipts: ReceiptText, shift: Clock } satisfies Record<
+  string,
+  LucideIcon
+>;
 
-const base = "rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors";
-const idle = "text-slate-600 hover:bg-slate-100 hover:text-slate-900";
-const active = "bg-slate-900 text-white";
+export type NavItem = { href: string; label: string; icon?: keyof typeof ICONS };
 
-/** Navigation links for a role area, highlighting the current section. */
+const base =
+  "inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400";
+const idle = "text-slate-300 hover:bg-white/10 hover:text-white";
+const active = "bg-white text-slate-900 shadow-sm";
+
+/** Navigation tabs for the POS top bar (dark), highlighting the current section. */
 export function AreaNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return <NavLinks items={items} isActive={(href) => matchesPrefix(pathname, href)} />;
@@ -27,6 +35,7 @@ function NavLinks({ items, isActive }: { items: NavItem[]; isActive: (href: stri
     <nav aria-label="Sections" className="flex min-w-0 gap-1 overflow-x-auto">
       {items.map((item) => {
         const current = isActive(item.href);
+        const Icon = item.icon ? ICONS[item.icon] : null;
         return (
           <Link
             key={item.href}
@@ -34,6 +43,12 @@ function NavLinks({ items, isActive }: { items: NavItem[]; isActive: (href: stri
             aria-current={current ? "page" : undefined}
             className={cn(base, current ? active : idle)}
           >
+            {Icon ? (
+              <Icon
+                className={cn("size-4", current ? "text-brand-600" : "text-slate-400")}
+                aria-hidden
+              />
+            ) : null}
             {item.label}
           </Link>
         );

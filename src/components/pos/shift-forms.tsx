@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, fieldAria } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { FormState } from "@/lib/forms";
-import { formatMoney } from "@/lib/utils/format";
+import { CURRENCY_SYMBOL, formatMoney } from "@/lib/utils/format";
 
 export function OpenShiftForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(openShiftAction, {});
@@ -22,17 +22,22 @@ export function OpenShiftForm() {
         error={e.openingCash}
         hint="Count the float before your first sale"
       >
-        <Input
-          {...fieldAria("openingCash", e.openingCash)}
-          type="number"
-          min={0}
-          step="0.01"
-          inputMode="decimal"
-          defaultValue="0"
-          className="h-11 text-lg"
-        />
+        <div className="relative">
+          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-slate-400">
+            {CURRENCY_SYMBOL}
+          </span>
+          <Input
+            {...fieldAria("openingCash", e.openingCash)}
+            type="number"
+            min={0}
+            step="0.01"
+            inputMode="decimal"
+            defaultValue="0"
+            className="h-12 pl-10 text-lg font-medium tabular-nums"
+          />
+        </div>
       </Field>
-      <Button type="submit" size="lg" disabled={pending}>
+      <Button type="submit" size="lg" variant="success" disabled={pending}>
         {pending ? "Opening…" : "Open shift"}
       </Button>
     </form>
@@ -54,14 +59,19 @@ export function CloseShiftForm({ expectedCash }: { expectedCash: number }) {
         <strong className="text-slate-900">{money(expectedCash)}</strong> (float + cash sales).
       </p>
       <Field id="countedCash" label="Cash counted" error={e.countedCash}>
-        <Input
-          {...fieldAria("countedCash", e.countedCash)}
-          type="number"
-          min={0}
-          step="0.01"
-          inputMode="decimal"
-          className="h-11 text-lg"
-        />
+        <div className="relative">
+          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-slate-400">
+            {CURRENCY_SYMBOL}
+          </span>
+          <Input
+            {...fieldAria("countedCash", e.countedCash)}
+            type="number"
+            min={0}
+            step="0.01"
+            inputMode="decimal"
+            className="h-12 pl-10 text-lg font-medium tabular-nums"
+          />
+        </div>
       </Field>
       <Field
         id="notes"

@@ -13,7 +13,7 @@ import { listReportSales } from "@/services/shop/mock";
 
 const sale = (overrides: Partial<ReportSale>): ReportSale => ({
   id: crypto.randomUUID(),
-  createdAt: "2026-12-10T10:00:00",
+  createdAt: "2026-12-10T10:00:00+05:00",
   status: "completed",
   paymentMethod: "cash",
   cashierId: "c1",
@@ -92,13 +92,17 @@ describe("breakdowns", () => {
       cashierId: "c2",
       cashierName: "Priya",
       paymentMethod: "card",
-      createdAt: "2026-12-08T09:00:00",
+      createdAt: "2026-12-08T09:00:00+05:00",
     }),
     sale({ cashierId: null, cashierName: null, status: "voided" }),
   ];
 
   it("byDay fills days without sales and skips voided", () => {
-    const days = byDay(sales, new Date(2026, 11, 7), new Date(2026, 11, 10, 23, 59));
+    const days = byDay(
+      sales,
+      new Date("2026-12-07T00:00:00+05:00"),
+      new Date("2026-12-10T23:59:59.999+05:00"),
+    );
     expect(days.map((d) => [d.day, d.salesCount, d.netSales, d.profit])).toEqual([
       ["2026-12-07", 0, 0, 0],
       ["2026-12-08", 1, 10, 4],
@@ -126,7 +130,7 @@ describe("breakdowns", () => {
 });
 
 describe("resolveRange", () => {
-  const now = new Date(2026, 11, 10, 15, 30); // 10 Dec 2026, local time
+  const now = new Date("2026-12-10T15:30:00+05:00"); // 10 Dec 2026, 3:30 PM in Pakistan
 
   it("presets", () => {
     expect(resolveRange({ range: "today" }, now)).toMatchObject({
@@ -151,11 +155,41 @@ describe("resolveRange", () => {
     });
   });
 
-  it("range covers whole days", () => {
+  it("range covers whole Pakistani days (00:00–23:59:59.999 in Karachi)", () => {
     const r = resolveRange({ range: "today" }, now);
-    expect(r.from.getHours()).toBe(0);
-    expect(r.to.getHours()).toBe(23);
-    expect(r.to.getMilliseconds()).toBe(999);
+    expect(r.from.toISOString()).toBe("2026-12-09T19:00:00.000Z");
+    expect(r.to.toISOString()).toBe("2026-12-10T18:59:59.999Z");
+  });
+
+  it("just after midnight in Pakistan it is already the next day (UTC still says the 10th)", () => {
+    const lateNight = new Date("2026-12-11T00:30:00+05:00"); // = 2026-12-10T19:30Z
+    expect(resolveRange({ range: "today" }, lateNight)).toMatchObject({
+      fromKey: "2026-12-11",
+      toKey: "2026-12-11",
+    });
+    expect(resolveRange({ range: "yesterday" }, lateNight).fromKey).toBe("2026-12-10");
+  });
+
+  it("a sale at 11:30 PM in Pakistan counts on that Pakistani day", () => {
+    const late = sale({ createdAt: "2026-12-09T23:30:00+05:00" }); // 18:30Z
+    const days = byDay(
+      [late],
+      new Date("2026-12-09T00:00:00+05:00"),
+      new Date("2026-12-10T23:59:59.999+05:00"),
+    );
+    expect(days.map((d) => [d.day, d.salesCount])).toEqual([
+      ["2026-12-09", 1],
+      ["2026-12-10", 0],
+    ]);
+  });
+
+  it("this month starts on the 1st; month and year boundaries roll over", () => {
+    const newYear = new Date("2027-01-01T09:00:00+05:00");
+    expect(resolveRange({ range: "month" }, newYear)).toMatchObject({
+      fromKey: "2027-01-01",
+      toKey: "2027-01-01",
+    });
+    expect(resolveRange({ range: "7d" }, newYear).fromKey).toBe("2026-12-26");
   });
 
   it("custom dates; invalid, reversed or too long ranges fall back to 7 days", () => {
@@ -188,7 +222,7 @@ describe("reports on the seeded shop", () => {
     const s = summarize(sales);
     // Same totals as get_platform_stats() / scripts/db/check.mjs
     expect(s.salesCount).toBe(5);
-    expect(s.totalCollected).toBe(5307.75);
+    expect(s.totalCollected).toBe(5912.9);
     expect(s.voidedCount).toBe(1);
     expect(s.profit).toBeGreaterThan(0);
     expect(s.profit).toBeLessThan(s.netSales);

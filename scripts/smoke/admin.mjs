@@ -109,6 +109,40 @@ await check("new owner cannot use the demo password", async () => {
   assert(!r.cookie, "signed in with demo password");
 });
 
+console.log("\nOwner password reset");
+const RESET_FORM = 'name="ownerId"';
+await check("a weak new password is refused", async () => {
+  const r = await submitForm(`/admin/shops/${shopId}`, RESET_FORM, { password: "short" }, admin);
+  assert(r.body.includes("At least 8 characters"), `status ${r.status}`);
+  assert((await login(shop.ownerEmail, shop.ownerPassword)).cookie, "old password stopped working");
+});
+await check("another shop's owner cannot be targeted from this shop", async () => {
+  const r = await submitForm(
+    `/admin/shops/${shopId}`,
+    RESET_FORM,
+    { ownerId: "30000000-0000-4000-8000-000000000011", password: "Hijack12345" }, // Green Valley's owner
+    admin,
+  );
+  assert(r.body.includes("Shop owner not found"), `status ${r.status}`);
+  const gv = await login("owner.greenvalley@example.com", DEMO_PASSWORD);
+  assert(gv.cookie, "Green Valley owner's password was changed");
+});
+await check("reset → new password works, old one is refused", async () => {
+  const newPassword = "ResetSmoke456";
+  const r = await submitForm(
+    `/admin/shops/${shopId}`,
+    RESET_FORM,
+    { password: newPassword },
+    admin,
+  );
+  assert(r.body.includes("Password changed"), `status ${r.status}`);
+  assert(!r.body.includes(newPassword), "the new password was sent back in the page");
+  assert(!(await login(shop.ownerEmail, shop.ownerPassword)).cookie, "old password still works");
+  const signedIn = await login(shop.ownerEmail, newPassword);
+  assert(signedIn.location === "/shop/dashboard", `redirected to ${signedIn.location}`);
+  shop.ownerPassword = newPassword; // later checks sign in as the owner
+});
+
 console.log("\nSuspend / reactivate");
 await check("suspending requires a reason", async () => {
   const r = await submitForm(`/admin/shops/${shopId}`, 'name="reason"', { reason: "" }, admin);
@@ -143,7 +177,7 @@ await check("update plan, status and period end", async () => {
   assert(r.body.includes("Subscription updated"), `status ${r.status}, no confirmation`);
   const html = await (await get(`/admin/shops/${shopId}`, admin)).text();
   assert(html.includes("Pro"), "plan not changed");
-  assert(html.includes("Dec 31, 2099"), "period end not changed");
+  assert(html.includes("31 Dec 2099"), "period end not changed");
 });
 await check("period end before start is rejected", async () => {
   const r = await submitForm(

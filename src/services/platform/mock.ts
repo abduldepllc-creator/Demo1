@@ -6,7 +6,11 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { getMockStore, hashPassword } from "@/lib/mock/store";
-import type { CreateShopInput, UpdateSubscriptionInput } from "@/lib/validations/platform";
+import type {
+  CreateShopInput,
+  ResetOwnerPasswordInput,
+  UpdateSubscriptionInput,
+} from "@/lib/validations/platform";
 import type { Plan, Shop, ShopStatus } from "@/types/models";
 import {
   PlatformError,
@@ -15,6 +19,7 @@ import {
   type NewActivity,
   type ShopDetail,
   type ShopStats,
+  type StaffMember,
 } from "./types";
 import { CURRENCY } from "@/lib/utils/format";
 
@@ -247,4 +252,25 @@ export async function updateSubscription(input: UpdateSubscriptionInput): Promis
   subscription.status = input.status;
   subscription.current_period_end = input.periodEnd;
   subscription.updated_at = new Date().toISOString();
+}
+
+/**
+ * Sets a new password for one of the shop's owners (Shop Admins). Only a
+ * Shop Admin of THIS shop qualifies: never a cashier, another shop's user or
+ * a Super Admin.
+ */
+export async function resetOwnerPassword(input: ResetOwnerPasswordInput): Promise<StaffMember> {
+  const db = getMockStore();
+  const owner = db.profiles.find(
+    (p) => p.id === input.ownerId && p.shop_id === input.shopId && p.role === "shop_admin",
+  );
+  if (!owner) throw new PlatformError("Shop owner not found");
+  db.passwordHashes[owner.id] = hashPassword(input.password);
+  return {
+    id: owner.id,
+    fullName: owner.full_name,
+    email: owner.email,
+    role: owner.role,
+    isActive: owner.is_active,
+  };
 }

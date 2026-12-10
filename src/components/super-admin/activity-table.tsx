@@ -39,7 +39,7 @@ function styleFor(action: string): { icon: LucideIcon; color: string } {
     };
   if (action.startsWith("subscription"))
     return { icon: CreditCard, color: "bg-sky-50 text-sky-600 ring-sky-100" };
-  if (action === "staff.password_reset")
+  if (action.endsWith(".password_reset"))
     return { icon: KeyRound, color: "bg-slate-100 text-slate-600 ring-slate-200" };
   if (action.includes("settings"))
     return { icon: Settings, color: "bg-slate-100 text-slate-600 ring-slate-200" };

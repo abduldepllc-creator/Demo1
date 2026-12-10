@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth/dal";
 import {
   createShopSchema,
   deleteShopSchema,
+  resetOwnerPasswordSchema,
   shopStatusSchema,
   updateSubscriptionSchema,
 } from "@/lib/validations/platform";
@@ -15,6 +16,7 @@ import {
   getShopDetail,
   listPlans,
   logActivity,
+  resetOwnerPassword,
   setShopStatus,
   updateSubscription,
 } from "@/services/platform";
@@ -167,4 +169,41 @@ export async function updateSubscriptionAction(
 
   refreshAdminPages();
   return { ok: true, message: "Subscription updated." };
+}
+
+/**
+ * Super Admin sets a new password for a shop owner (Shop Admin) who forgot
+ * theirs. The new password is never echoed back or written to the log.
+ */
+export async function resetOwnerPasswordAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const admin = await requireSuperAdmin();
+  const parsed = resetOwnerPasswordSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    const errors = fieldErrors(parsed.error);
+    // shopId / ownerId come from hidden fields: a problem there is not the user's typo.
+    if (errors.shopId || errors.ownerId) return { error: "Invalid request" };
+    return { fieldErrors: { password: errors.password } };
+  }
+
+  try {
+    const owner = await resetOwnerPassword(parsed.data);
+    await logActivity({
+      actorId: admin.id,
+      shopId: parsed.data.shopId,
+      action: "owner.password_reset",
+      entityType: "profile",
+      entityId: owner.id,
+      metadata: { name: owner.fullName || owner.email, email: owner.email },
+    });
+    refreshAdminPages();
+    return {
+      ok: true,
+      message: `Password changed for ${owner.fullName || owner.email}. Give it to them securely; they can sign in with it right away.`,
+    };
+  } catch (error) {
+    return toFormError(error);
+  }
 }

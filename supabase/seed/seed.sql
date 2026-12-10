@@ -87,13 +87,13 @@ insert into public.plans (id, name, description, price_monthly, max_cashiers, ma
 -- -----------------------------------------------------------------------------
 insert into public.shops (id, name, slug, status, email, phone, address, currency, tax_rate, receipt_prefix, receipt_footer) values
   ('20000000-0000-4000-8000-000000000001', 'Green Valley Grocery', 'green-valley-grocery', 'active',
-   'hello.greenvalley@example.com', '+1 555 0101', '12 Market Street, Springfield', 'PKR', 5.00, 'GV',
+   'hello.greenvalley@example.com', '+92 42 3571 0101', '12 Main Boulevard, Gulberg III, Lahore', 'PKR', 18.00, 'GV',
    'Thank you for shopping local!'),
   ('20000000-0000-4000-8000-000000000002', 'City Mobile Hub', 'city-mobile-hub', 'active',
-   'hello.citymobile@example.com', '+1 555 0202', '88 Tech Avenue, Springfield', 'PKR', 8.00, 'CMH',
+   'hello.citymobile@example.com', '+92 21 3256 0202', 'Shop 88, Saddar Electronics Market, Karachi', 'PKR', 18.00, 'CMH',
    'Devices carry a 12-month warranty. Keep this receipt.'),
   ('20000000-0000-4000-8000-000000000003', 'Sunset Bakery', 'sunset-bakery', 'suspended',
-   'hello.sunsetbakery@example.com', '+1 555 0303', '5 Baker Lane, Springfield', 'PKR', 0.00, 'SB',
+   'hello.sunsetbakery@example.com', '+92 51 2870 0303', '5 Jinnah Avenue, Blue Area, Islamabad', 'PKR', 18.00, 'SB',
    null);
 
 insert into public.subscriptions (shop_id, plan_id, status, current_period_start, current_period_end) values
@@ -225,9 +225,9 @@ insert into public.inventory_movements (shop_id, product_id, movement_type, quan
 -- Customers
 -- -----------------------------------------------------------------------------
 insert into public.customers (id, shop_id, name, phone, email) values
-  ('60000000-0000-4000-8000-000000000101', '20000000-0000-4000-8000-000000000001', 'John Carter', '+1 555 1001', 'john.carter@example.com'),
-  ('60000000-0000-4000-8000-000000000102', '20000000-0000-4000-8000-000000000001', 'Maria Lopez', '+1 555 1002', null),
-  ('60000000-0000-4000-8000-000000000201', '20000000-0000-4000-8000-000000000002', 'Alex Kim',    '+1 555 2001', 'alex.kim@example.com');
+  ('60000000-0000-4000-8000-000000000101', '20000000-0000-4000-8000-000000000001', 'John Carter', '+92 300 1234567', 'john.carter@example.com'),
+  ('60000000-0000-4000-8000-000000000102', '20000000-0000-4000-8000-000000000001', 'Maria Lopez', '+92 321 7654321', null),
+  ('60000000-0000-4000-8000-000000000201', '20000000-0000-4000-8000-000000000002', 'Alex Kim',    '+92 333 5552001', 'alex.kim@example.com');
 
 -- -----------------------------------------------------------------------------
 -- Shifts and sales, created through the real business functions while
@@ -315,7 +315,7 @@ begin
     '[{"product_id":"50000000-0000-4000-8000-000000000202","quantity":1},
       {"product_id":"50000000-0000-4000-8000-000000000206","quantity":1,"discount_amount":100},
       {"product_id":"50000000-0000-4000-8000-000000000205","quantity":1}]'::jsonb,
-    'cash', 62000, '60000000-0000-4000-8000-000000000201');
+    'cash', 70000, '60000000-0000-4000-8000-000000000201');
   v_cash_total := v_cash_total + v_sale.total;
 
   v_sale := public.create_sale(
@@ -326,7 +326,7 @@ begin
   v_sale := public.create_sale(
     '[{"product_id":"50000000-0000-4000-8000-000000000203","quantity":2},
       {"product_id":"50000000-0000-4000-8000-000000000204","quantity":1}]'::jsonb,
-    'cash', 17500);
+    'cash', 20000);
   v_cash_total := v_cash_total + v_sale.total;
 
   v_shift := public.close_shift(10000 + v_cash_total);

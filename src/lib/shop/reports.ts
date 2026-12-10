@@ -10,7 +10,19 @@
  *   gross profit = net sales − cost
  *   margin       = gross profit ÷ net sales
  * Voided sales are excluded from every figure (and counted separately).
+ *
+ * Days are Pakistani calendar days (Asia/Karachi), whatever the server's
+ * time zone: see src/lib/utils/dates.ts.
  */
+import {
+  addDays,
+  dayKey,
+  daysBetween,
+  endOfDayKey,
+  formatDayKey,
+  isDayKey,
+  startOfDayKey,
+} from "@/lib/utils/dates";
 import type { PaymentMethod, SaleStatus } from "@/types/models";
 
 export type ReportSaleItem = {
@@ -83,25 +95,20 @@ export function summarize(sales: ReportSale[]): SalesSummary {
   };
 }
 
-/** Local calendar day "YYYY-MM-DD" of a timestamp (server time zone). */
-export function localDayKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
 export type DayRow = { day: string; salesCount: number; netSales: number; profit: number };
 
-/** One row per day from `from` to `to` (inclusive), including days with no sales. */
+/**
+ * One row per Pakistani calendar day from the day of `from` to the day of
+ * `to` (inclusive), including days with no sales.
+ */
 export function byDay(sales: ReportSale[], from: Date, to: Date): DayRow[] {
   const rows = new Map<string, DayRow>();
-  for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
-    const day = localDayKey(d);
+  const lastKey = dayKey(to);
+  for (let day = dayKey(from); day <= lastKey; day = addDays(day, 1)) {
     rows.set(day, { day, salesCount: 0, netSales: 0, profit: 0 });
   }
   for (const sale of completed(sales)) {
-    const row = rows.get(localDayKey(new Date(sale.createdAt)));
+    const row = rows.get(dayKey(new Date(sale.createdAt)));
     if (!row) continue;
     const net = sale.subtotal - sale.discountTotal;
     row.salesCount += 1;
@@ -180,7 +187,7 @@ export function byPaymentMethod(sales: ReportSale[]): PaymentRow[] {
 }
 
 // ---------------------------------------------------------------------------
-// Date ranges (server time zone)
+// Date ranges (Pakistani calendar days)
 // ---------------------------------------------------------------------------
 export const RANGE_PRESETS = {
   today: "Today",
@@ -192,22 +199,14 @@ export const RANGE_PRESETS = {
 export type RangePreset = keyof typeof RANGE_PRESETS;
 
 export type DateRange = {
-  /** start of the first day, local time */
+  /** start of the first day (00:00 Pakistan time) */
   from: Date;
-  /** end of the last day (23:59:59.999), local time */
+  /** end of the last day (23:59:59.999 Pakistan time) */
   to: Date;
   fromKey: string;
   toKey: string;
   label: string;
   preset: RangePreset | "custom";
-};
-
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const endOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
-const parseDayKey = (key: string) => {
-  const [y, m, d] = key.split("-").map(Number);
-  const date = new Date(y, m - 1, d);
-  return Number.isNaN(date.getTime()) || localDayKey(date) !== key ? null : date;
 };
 
 /**
@@ -219,26 +218,25 @@ export function resolveRange(
   params: { range?: string; from?: string; to?: string },
   now: Date = new Date(),
 ): DateRange {
-  const make = (from: Date, to: Date, preset: DateRange["preset"]): DateRange => ({
-    from: startOfDay(from),
-    to: endOfDay(to),
-    fromKey: localDayKey(from),
-    toKey: localDayKey(to),
+  const make = (fromKey: string, toKey: string, preset: DateRange["preset"]): DateRange => ({
+    from: startOfDayKey(fromKey),
+    to: endOfDayKey(toKey),
+    fromKey,
+    toKey,
     label:
-      preset === "custom" ? `${localDayKey(from)} – ${localDayKey(to)}` : RANGE_PRESETS[preset],
+      preset === "custom"
+        ? `${formatDayKey(fromKey)} – ${formatDayKey(toKey)}`
+        : RANGE_PRESETS[preset],
     preset,
   });
 
-  if (params.from && params.to) {
-    const from = parseDayKey(params.from);
-    const to = parseDayKey(params.to);
-    const days = from && to ? (to.getTime() - from.getTime()) / 864e5 : -1;
-    if (from && to && days >= 0 && days <= 366) return make(from, to, "custom");
+  if (params.from && params.to && isDayKey(params.from) && isDayKey(params.to)) {
+    const days = daysBetween(params.from, params.to);
+    if (days >= 0 && days <= 366) return make(params.from, params.to, "custom");
   }
 
-  const today = startOfDay(now);
-  const daysAgo = (n: number) =>
-    new Date(today.getFullYear(), today.getMonth(), today.getDate() - n);
+  const today = dayKey(now);
+  const daysAgo = (n: number) => addDays(today, -n);
 
   switch (params.range) {
     case "today":
@@ -248,7 +246,7 @@ export function resolveRange(
     case "30d":
       return make(daysAgo(29), today, "30d");
     case "month":
-      return make(new Date(today.getFullYear(), today.getMonth(), 1), today, "month");
+      return make(`${today.slice(0, 8)}01`, today, "month");
     default:
       return make(daysAgo(6), today, "7d");
   }

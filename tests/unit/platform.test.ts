@@ -87,7 +87,7 @@ describe("shop stats", () => {
     const gv = (await platform.listShopStats()).find((s) => s.shopId === GV)!;
     // Matches the database test in scripts/db/check.mjs.
     expect(gv.salesCount30d).toBe(5);
-    expect(gv.revenue30d).toBe(5307.75);
+    expect(gv.revenue30d).toBe(5912.9);
   });
 });
 
@@ -101,7 +101,7 @@ describe("mock timestamps stay current", () => {
 
     const gv = (await platform.listShopStats()).find((s) => s.shopId === GV)!;
     expect(gv.salesCount30d).toBe(5);
-    expect(gv.revenue30d).toBe(5307.75);
+    expect(gv.revenue30d).toBe(5912.9);
     // City Mobile's trial still ends in the future.
     const cmh = (await platform.listShopStats()).find((s) => s.shopId === CMH)!;
     expect(Date.parse(cmh.periodEnd!)).toBeGreaterThan(Date.now());
@@ -295,7 +295,7 @@ describe("attention rules", () => {
 describe("billing dates", () => {
   it("show the stored calendar day in any server time zone", async () => {
     const { formatBillingDate } = await import("@/lib/utils/format");
-    // Stored as end-of-day UTC; must not become "Jan 1, 2100" at UTC+5.
-    expect(formatBillingDate("2099-12-31T23:59:59.000Z")).toBe("Dec 31, 2099");
+    // Stored as end-of-day UTC; must not become "1 Jan 2100" at UTC+5.
+    expect(formatBillingDate("2099-12-31T23:59:59.000Z")).toBe("31 Dec 2099");
   });
 });

@@ -1,3 +1,4 @@
+import { ChevronLeft, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -30,14 +31,19 @@ async function ReceiptView({ params, searchParams }: PageProps<"/pos/receipts/[s
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between print:hidden">
-        <Link href="/pos/receipts" className="text-sm text-slate-500 hover:underline">
-          ← Recent receipts
+        <Link
+          href="/pos/receipts"
+          className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-900"
+        >
+          <ChevronLeft className="size-4" aria-hidden />
+          Recent receipts
         </Link>
         <div className="flex gap-2">
           <Link
             href="/pos/checkout"
-            className="inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50"
           >
+            <Plus className="size-4" aria-hidden />
             New sale
           </Link>
           <PrintButton autoPrint={print === "1"} />

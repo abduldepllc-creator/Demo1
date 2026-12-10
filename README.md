@@ -243,18 +243,20 @@ Multi-Tenent-System/
 │   │   │                         #   Table, Field, Avatar, Modal (<dialog>), Toast,
 │   │   │                         #   Switch (toggle over a checkbox), FormSection
 │   │   ├── layout/
-│   │   │   ├── app-shell.tsx     # Header + nav + content frame (POS)
-│   │   │   ├── area-nav.tsx      # Section links, highlights the current one
+│   │   │   ├── app-shell.tsx     # POS frame: compact dark top bar + content
+│   │   │   ├── area-nav.tsx      # POS tabs with icons, highlights the current one
 │   │   │   ├── sidebar-shell.tsx # Dark sidebar layout for Super Admin and Shop Admin
 │   │   │   ├── sidebar-nav.tsx   # Grouped icon links per area + phone drawer
 │   │   │   └── user-menu.tsx     # User name, role, shop, sign-out button
 │   │   ├── shared/
 │   │   │   ├── page-header.tsx   # Page title, description, actions
 │   │   │   ├── confirm-action-form.tsx # Button that opens a confirmation modal
+│   │   │   ├── password-input.tsx # Password field with show/hide and Generate
 │   │   │   └── placeholder-page.tsx # Temporary page body + loading skeleton
 │   │   ├── super-admin/          # admin-shell (uses layout/sidebar-shell),
 │   │   │                         #   shops table, activity timeline, status badges,
-│   │   │                         #   create-shop, subscription, suspend/delete modals
+│   │   │                         #   create-shop, subscription, suspend/delete modals,
+│   │   │                         #   owner-password-reset (reset a Shop Admin's password)
 │   │   ├── shop-admin/
 │   │   │   ├── product-form.tsx  # Create/edit product with live margin
 │   │   │   ├── forms.tsx         # Category, stock, cashier, customer, void, settings forms
@@ -293,10 +295,13 @@ Multi-Tenent-System/
 │   │   │   └── mock-users.ts     # Demo credential check (mock mode)
 │   │   ├── utils/
 │   │   │   ├── cn.ts             # Tailwind class-name merge helper
+│   │   │   ├── dates.ts          # Karachi time zone, Pakistani calendar days, date text
 │   │   │   ├── format.ts         # Money, numbers, dates (billing dates in UTC)
-│   │   │   └── ids.ts            # isUuid() for URL parameters
+│   │   │   ├── ids.ts            # isUuid() for URL parameters
+│   │   │   └── password.ts       # generatePassword() (Web Crypto)
 │   │   └── validations/
 │   │       ├── auth.ts           # Zod schema for the sign-in form
+│   │       ├── number.ts         # requiredNumber(): empty number fields are refused, not 0
 │   │       ├── platform.ts       # Create shop, suspend, delete, subscription
 │   │       ├── shop.ts           # Product, category, stock, cashier, customer, void, settings
 │   │       └── pos.ts            # Sale request, open shift, close shift
@@ -479,6 +484,11 @@ in-house on browser features, so the redesign added **no new dependencies**.
   `Rs 1,234.50` (negative: `-Rs 1.00`) identically on the server and in
   every browser. Use `CURRENCY` / `CURRENCY_SYMBOL` instead of typing
   "PKR" or "Rs". Icons avoid dollar signs (`Banknote`, `ReceiptText`).
+- **Dates:** Pakistani style in **Karachi time** (`Asia/Karachi`), e.g.
+  `11 Dec 2026` and `11 Dec 2026, 2:15 PM`. Use `formatDate()` /
+  `formatDateTime()`; they give the same text on the server and in every
+  browser, whatever the computer's time zone. "Today", report ranges and
+  daily charts follow Pakistani calendar days (`src/lib/utils/dates.ts`).
 - **Other pieces:** `Avatar` (initials with a stable colour per name),
   `StatCard` with icon and tone, `Badge` with a status dot, `Alert` with
   icons, and `PageHeader` with eyebrow and back link.
@@ -486,8 +496,8 @@ in-house on browser features, so the redesign added **no new dependencies**.
   for users who ask for reduced motion.
 
 The **login page**, the **Super Admin area** and the **Shop Admin area** use
-the full design. The POS picks up the new colours and controls but keeps its
-earlier layout until it is redesigned.
+the full design, and so does the **cashier POS** (a compact dark top bar
+with icon tabs, built for speed; see the Cashier POS section).
 
 ## Super Admin Area
 
@@ -498,7 +508,7 @@ Sign in as `superadmin@example.com` (password `Password123!`).
 | **Dashboard**        | Shops, 30-day revenue and sales, staff count; shops that **need attention** (suspended, past due, expired, trial or renewal within 7 days); recent activity |
 | **Shops**            | Every shop with status, plan, staff, products, 30-day sales and revenue, last sale                                                                          |
 | **Shops → New shop** | Create a shop **with** its subscription (optional free trial) and the owner's Shop Admin account in one step                                                |
-| **Shop detail**      | Stats, contact and receipt settings, staff list, recent activity, **edit subscription**, **suspend / reactivate**, **delete**                               |
+| **Shop detail**      | Stats, contact and receipt settings, staff list, recent activity, **edit subscription**, **suspend / reactivate**, **delete**, **reset owner password**     |
 | **Subscriptions**    | Plans with limits and shop counts, monthly recurring revenue, every shop's billing state with a "Manage" link                                               |
 | **Activity**         | Audit log of every platform action, filterable by shop, 25 per page                                                                                         |
 
@@ -514,11 +524,19 @@ Rules worth knowing:
 - **Changing a subscription doesn't block access** by itself. Expired or
   past-due shops show up under "Needs attention"; suspend them if needed.
 - **Every action is logged** with who did it (`shop.created`, `shop.suspended`,
-  `shop.reactivated`, `shop.deleted`, `subscription.updated`).
+  `shop.reactivated`, `shop.deleted`, `subscription.updated`,
+  `owner.password_reset`).
 - **All money is in Pakistani rupees (PKR).** Shop revenue, platform totals
   and plan prices are all shown as `Rs 1,234.50`. New shops always get PKR.
-- **Billing dates are shown in UTC**, so a period ending "Dec 31" never shows
-  as "Jan 1" on a computer ahead of UTC.
+- **Billing dates are shown in UTC**, so a period ending "31 Dec" never shows
+  as "1 Jan". Other dates and times are shown in Karachi time.
+- **Reset owner password:** on a shop's page, under Staff, the Shop Admin has
+  a **Reset password** button. Type a new password (8+ characters with a
+  letter and a number) or press Generate; the dialog then shows it once with a
+  Copy button so you can give it to the owner. It works at once; the old
+  password stops working. Only that shop's Shop Admin can be reset this way
+  (not cashiers, other shops' owners or the Super Admin). The log records
+  `owner.password_reset` with the owner's name and email, never the password.
 - **In Supabase mode**, creating a shop uses the secret key only to create the
   owner's login (role and shop go in server-only `app_metadata`). If that
   fails, the new shop is removed again so nothing is half-created.
@@ -585,9 +603,13 @@ the till too, via "Open POS" in their navigation.
 
 How a sale works:
 
-1. **Scan or search.** A USB barcode scanner types the code and presses Enter,
-   which adds the item. Enter also adds the item when the search matches
-   exactly one product.
+1. **Scan or search.** A USB or Bluetooth barcode scanner (keyboard mode, the
+   usual default) types the code and presses Enter, which adds the item.
+   Enter also adds the item when the search matches exactly one product.
+   - An unknown code stays selected, so the next scan replaces it.
+   - After the cashier clicks a button or product, scanning still goes into
+     the search box. Typing in the quantity, discount or cash fields is not
+     affected.
 2. **Adjust the cart.** Change quantities with − / + or by typing (decimals for
    items sold by kg, litre and so on). Give a discount on any line as an amount
    or a %. The till stops a cashier going over their **discount limit** and
@@ -714,7 +736,9 @@ the password `Password123!`.**
 
 The seed also includes 22 products (one low in stock, one out of stock), cost
 prices, customers, closed and open shifts, 9 sales (one voided, one cash
-drawer that was Rs 100 short) and activity log entries. The sales are created
+drawer that was Rs 100 short) and activity log entries. Shops use Pakistani
+contact details (Lahore, Karachi and Islamabad addresses, `+92` phone
+numbers) and the standard **18% sales tax (GST)** as their default tax rate. The sales are created
 through the real `create_sale` function, so every total is genuine.
 
 All amounts are realistic **Pakistani rupee** prices, for example:
@@ -821,10 +845,10 @@ Supabase mode is selected but the URL or key is missing.
 
 | Command               | Needs                 | Covers                                                                                                                                                                                                                                                                   |
 | --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm test`            | nothing               | 104 unit tests: routes, cookies, credentials, platform, shop and POS services, report maths, date ranges, **tenant isolation**, **role checks on every action**, checkbox handling, and **pricing parity** (300 random carts through the real `create_sale()` in PGlite) |
-| `npm run db:check`    | nothing               | 34 database tests: tenant isolation, RLS, cost hiding, sale rules, suspension                                                                                                                                                                                            |
+| `npm test`            | nothing               | 143 unit tests: routes, cookies, credentials, platform, shop and POS services, report maths, date ranges, **tenant isolation**, **role checks on every action**, checkbox handling, and **pricing parity** (300 random carts through the real `create_sale()` in PGlite) |
+| `npm run db:check`    | nothing               | 35 database tests: tenant isolation, RLS, cost hiding, sale rules, suspension                                                                                                                                                                                            |
 | `npm run smoke:auth`  | `npm run dev` running | 20 end-to-end checks: real login form, redirects, every role blocked from the other areas                                                                                                                                                                                |
-| `npm run smoke:admin` | `npm run dev` running | 23 end-to-end checks: every admin page, then create → owner signs in → suspend → reactivate → subscription → delete, plus a forged-request test                                                                                                                          |
+| `npm run smoke:admin` | `npm run dev` running | 26 end-to-end checks: every admin page, then create → owner signs in → suspend → reactivate → subscription → owner password reset → delete, plus forged-request tests                                                                                                    |
 | `npm run smoke:shop`  | `npm run dev` running | 33 end-to-end checks: every Shop Admin page, categories, products, stock changes, cashier lifecycle, customers, voiding, reports, settings, tenant isolation                                                                                                             |
 | `npm run smoke:pos`   | `npm run dev` running | 17 end-to-end checks: selling through the real "Complete sale" action, discount / stock / payment limits, receipts and reprint, open and close a shift, who may see what                                                                                                 |
 
@@ -1334,3 +1358,131 @@ Each step is logged here when it is completed.
   searched for any `$` amount: none left. Cards fit at desktop, tablet and
   phone widths; `npm test` 104/104; `typecheck`, `lint` and `format:check`
   pass.
+
+### Super Admin can reset a shop owner's password (2026-12-11)
+
+- **Gap closed:** a Shop Admin who forgot their password had no way back in.
+  The Super Admin now opens the shop's page → **Staff** → **Reset password**
+  next to the owner, enters or generates a new password, and copies it from
+  the dialog to hand over securely.
+- **Safety rules:**
+  - Only the Super Admin can do it; the server checks the role again.
+  - The account must be the Shop Admin **of that shop**. Cashiers (their Shop
+    Admin resets them), other shops' owners and the Super Admin are refused,
+    and tampered ids give "Invalid request".
+  - Same password rules as a new shop (8–72 characters, a letter and a
+    number), now shared in one `passwordSchema`.
+  - The password is never logged, stored in plain text or sent back by the
+    server; the dialog shows what the browser typed and forgets it on close.
+  - Supabase mode changes it with the admin API after the check passes under
+    the Super Admin's own session; mock mode stores a scrypt hash.
+- **Shared parts:** `shared/password-input.tsx` (show/hide + Generate) is now
+  used by both the new-shop form and the reset dialog; `generatePassword()`
+  lives in `src/lib/utils/password.ts`.
+- **Tests:** 15 new unit tests (`owner-password-reset.test.ts`, including
+  every refusal and role); `smoke:admin` gained 3 checks (weak password
+  refused, another shop's owner refused, new password works and the old one
+  doesn't).
+
+### Pakistan localisation: contacts, 18% GST, Karachi time (2026-12-11)
+
+- **Demo contact details:** shops have Pakistani addresses (Gulberg III
+  Lahore, Saddar Karachi, Blue Area Islamabad) and `+92` phone numbers;
+  customers have Pakistani mobile numbers (`+92 300 …`).
+- **Tax:** the demo shops and the new-shop form default to **18%** (Pakistan's
+  standard sales tax). Shops can still set their own rate in Settings. All
+  seeded sales were recalculated through the real `create_sale` function,
+  e.g. Green Valley's 30-day revenue is now Rs 5,912.90.
+- **Dates and time:** shown Pakistani style in Karachi time: `11 Dec 2026`,
+  `11 Dec 2026, 2:15 PM`, chart days `Wed, 9 Dec`, report ranges
+  `1 Jan 2020 – 31 Jan 2020`. "Today", "yesterday", report ranges and daily
+  charts now count Pakistani calendar days even if the server runs in UTC, so
+  a sale at 11:30 PM belongs to that day, not the next. Month and weekday
+  names are built by the app, so server and browser always print the same
+  text. Billing dates stay in UTC.
+- **No database migration needed;** re-run the seed on a fresh database for
+  the new contacts and tax.
+- **Note:** the date picker on the subscription form is the browser's own
+  control and follows the computer's language settings.
+- **Verified:** `npm test` 130/130 with the computer clock set to Karachi,
+  UTC, Los Angeles and Kiritimati; `db:check` 35/35; smoke `auth` 20/20,
+  `admin` 26/26, `pos` 17/17, `shop` 33/33 (production build on a UTC
+  server); pages loaded with the browser set to New York time with no
+  hydration or console errors; screenshots checked; phone overflow check
+  0/81; `typecheck`, `lint`, `format:check` and `build` pass.
+
+### Barcode scanner support (2026-12-11)
+
+- **Tested with a virtual scanner:** a browser that types the code a few
+  milliseconds per digit and presses Enter, exactly like a USB scanner in
+  keyboard mode. 30 checks in Chrome. Real hardware was not tested.
+- **Fixes:**
+  1. **A failed scan no longer blocks the next one.** After "No product
+     matches", the code stays selected, so the next scan replaces it instead of
+     being added to the end of it.
+  2. **Scanning works after clicking.** If the cashier last clicked `+`, a
+     product tile or another button, the scanner's typing is sent to the
+     search box (and its Enter no longer presses that button). Quantity,
+     discount and cash fields keep their own typing.
+  3. **Scanning into the product form no longer saves it.** Enter in the SKU
+     or Barcode field moves to the next field instead of submitting.
+  4. **Empty amounts are refused, not saved as 0.** Found by the scanner
+     test: the early submit created a product priced Rs 0. A shared
+     `requiredNumber()` (`src/lib/validations/number.ts`) now shows "Enter
+     an amount" for empty selling and cost prices, and also covers the stock
+     count, shift opening and counted cash, tax rates and the cashier
+     discount limit. A real 0 is still accepted.
+- **Tests:** 13 new unit tests (`required-numbers.test.ts`).
+- **Verified:** `npm test` 143/143; `db:check` 35/35; smoke `auth` 20/20,
+  `admin` 26/26, `pos` 17/17, `shop` 33/33 (production build); virtual
+  scanner 30/30 with no browser errors; phone overflow check 0/81;
+  `typecheck`, `lint`, `format:check` and `build` pass.
+
+### UI: cashier POS redesign (2026-12-11)
+
+- **No new libraries.** Built with what the app already had: Tailwind CSS
+  (compiled to plain CSS at build time, nothing runs in the browser) and
+  lucide icons (only the icons used are bundled). No web fonts, images,
+  blur effects or animations were added, so it stays quick on low-end till
+  computers.
+- **Colours:** dark navy top bar (slate-900), indigo for actions and the
+  current tab, green for money in (Complete sale, change due, cash), amber
+  for low stock, rose for problems.
+- **Top bar:** one compact dark bar with the logo, Checkout / Receipts /
+  Shift tabs with icons, the cashier's initials, name and shop, and Sign out.
+  On phones the tabs get their own row.
+- **Checkout:**
+  - Shop name with a green "Drawer open" badge, shift time and Close shift.
+  - Large scan/search box with a scan icon and an "Enter ↵" hint.
+  - Product tiles show a stock badge (grey, amber when 5 or fewer, red when
+    out of stock) and a counter with how many are already in the cart.
+  - The cart panel always fits the screen: only the item list scrolls, so
+    the total, payment method, cash box, quick-cash buttons, change and
+    **Complete sale** stay in view even on a 1280×720 till screen.
+  - Lines with a problem (over the discount limit, not enough stock) turn
+    red. The total sits in a dark bar; the change shows in green.
+  - Payment methods have icons; Complete sale is a large green button with a
+    "Clear cart" button beside it.
+  - "Sale complete" screen with a green header, the change due in large
+    numbers, and Print receipt / New sale.
+  - **Phones:** a "View cart · 2 items · Rs 566.40" bar jumps to the cart and
+    hides once the cart is on screen.
+- **Receipts:** icons, coloured payment badges, voided totals struck
+  through. **Shift:** stat cards with icons, takings per payment method with
+  bars and a total, "Rs" inside the cash boxes.
+- **Speed safeguards:** the product grid filters on a deferred copy of the
+  search (React `useDeferredValue`), so typing and scanning never wait for it
+  (Enter always uses the live text). Very large catalogues draw at most 120
+  tiles at a time ("Showing 120 of N…").
+- **Unchanged:** sale logic, prices, limits, Server Actions, field names,
+  labels used by screen readers and tests, and the scanner behaviour.
+- **Speed measured** with the CPU slowed 4× (like a low-end till):
+  - checkout load about the same (135–154 ms after vs 107–138 ms before,
+    within normal variation); JavaScript +9 KB, CSS +2 KB (icons);
+  - scan → item painted in the cart: median 24 ms, worst 78 ms;
+  - no main-thread blocks over 50 ms while scanning 20 items quickly.
+- **Verified:** `npm test` 143/143; `db:check` 35/35; smoke `auth` 20/20,
+  `admin` 26/26, `pos` 17/17, `shop` 33/33 (production build); virtual
+  scanner 30/30; phone overflow check 0/81; screenshots at 1440×900,
+  1280×720 and 390×844 with no browser errors; `typecheck`, `lint`,
+  `format:check` and `build` pass.

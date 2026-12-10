@@ -296,7 +296,7 @@ describe("sales", () => {
 describe("customers and settings", () => {
   it("phone is unique per shop; deleting keeps sales", async () => {
     await expect(
-      shop.createCustomer(GV, { name: "Dup", phone: "+1 555 1001", email: null, notes: null }),
+      shop.createCustomer(GV, { name: "Dup", phone: "+92 300 1234567", email: null, notes: null }),
     ).rejects.toMatchObject({ field: "phone" });
     const john = (await shop.listCustomers(GV, "john"))[0];
     expect(john.salesCount).toBe(1);

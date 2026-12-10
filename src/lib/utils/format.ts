@@ -1,3 +1,6 @@
+import { formatParts, TIME_ZONE, zonedParts } from "./dates";
+
+// Number grouping like 1,234,567.50 (as used in Pakistan for prices).
 const LOCALE = "en-US";
 
 /** The one currency the whole platform uses: Pakistani rupees. */
@@ -26,9 +29,10 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat(LOCALE).format(value);
 }
 
+/** "11 Dec 2026", in Pakistan time. */
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium" }).format(new Date(iso));
+  return formatParts(zonedParts(new Date(iso), TIME_ZONE), false);
 }
 
 /**
@@ -38,16 +42,13 @@ export function formatDate(iso: string | null | undefined): string {
  */
 export function formatBillingDate(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeZone: "UTC" }).format(
-    new Date(iso),
-  );
+  return formatParts(zonedParts(new Date(iso), "UTC"), false);
 }
 
+/** "11 Dec 2026, 2:15 PM", in Pakistan time. */
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(iso),
-  );
+  return formatParts(zonedParts(new Date(iso), TIME_ZONE), true);
 }
 
 /** "2026-12-31T23:59:59Z" → "2026-12-31" for <input type="date">. */
