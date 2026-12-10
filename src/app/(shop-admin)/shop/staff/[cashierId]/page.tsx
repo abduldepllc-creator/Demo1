@@ -1,11 +1,13 @@
+import { KeyRound, ShieldAlert, SlidersHorizontal } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { deleteCashierAction } from "@/actions/shop-admin/operations";
 import { ConfirmActionForm } from "@/components/shared/confirm-action-form";
+import { PageHeader } from "@/components/shared/page-header";
 import { PageSkeleton } from "@/components/shared/placeholder-page";
 import { EditCashierForm, ResetPasswordForm } from "@/components/shop-admin/forms";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { requireShopRole } from "@/lib/auth/dal";
@@ -32,51 +34,66 @@ async function Cashier({ params }: PageProps<"/shop/staff/[cashierId]">) {
   if (!cashier) notFound();
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div>
-        <Link href="/shop/staff" className="text-sm text-slate-500 hover:underline">
-          ← All staff
-        </Link>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+    <div className="space-y-6">
+      <PageHeader
+        back={{ href: "/shop/staff", label: "All staff" }}
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            <Avatar name={cashier.fullName || cashier.email} />
             {cashier.fullName}
-          </h1>
-          {cashier.isActive ? <Badge tone="success">Active</Badge> : <Badge>Deactivated</Badge>}
+            {cashier.isActive ? (
+              <Badge tone="success" dot>
+                Active
+              </Badge>
+            ) : (
+              <Badge tone="danger" dot>
+                Deactivated
+              </Badge>
+            )}
+          </span>
+        }
+        description={`${cashier.email} · cashier since ${formatDate(cashier.createdAt)} · max ${cashier.maxDiscountPercent}% discount`}
+      />
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader title="Details and permissions" icon={SlidersHorizontal} />
+          <CardBody>
+            <EditCashierForm cashier={cashier} />
+          </CardBody>
+        </Card>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader
+              title="Reset password"
+              icon={KeyRound}
+              description="For when the cashier forgot it."
+            />
+            <CardBody>
+              <ResetPasswordForm cashierId={cashier.id} />
+            </CardBody>
+          </Card>
+
+          <Card className="border-rose-200 bg-rose-50/30">
+            <CardHeader title="Danger zone" icon={ShieldAlert} />
+            <CardBody className="space-y-3">
+              <p className="text-sm text-slate-600">
+                Their past sales are kept. To block access temporarily, switch off
+                &ldquo;Active&rdquo; instead.
+              </p>
+              <ConfirmActionForm
+                action={deleteCashierAction}
+                fields={{ cashierId: cashier.id }}
+                label="Delete cashier…"
+                title={`Delete ${cashier.fullName}'s account?`}
+                warning="They can no longer sign in. Their past sales are kept, without a cashier name."
+                confirmLabel="Delete account"
+              />
+            </CardBody>
+          </Card>
         </div>
-        <p className="mt-1 text-sm text-slate-500">
-          {cashier.email} · cashier since {formatDate(cashier.createdAt)}
-        </p>
       </div>
-
-      <Card>
-        <CardHeader title="Details and permissions" />
-        <CardBody>
-          <EditCashierForm cashier={cashier} />
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title="Reset password" description="For when the cashier forgot it." />
-        <CardBody>
-          <ResetPasswordForm cashierId={cashier.id} />
-        </CardBody>
-      </Card>
-
-      <Card className="border-red-200">
-        <CardHeader title="Delete cashier" />
-        <CardBody>
-          <p className="mb-3 text-sm text-slate-600">
-            Their past sales are kept. To block access temporarily, untick &ldquo;Active&rdquo;
-            instead.
-          </p>
-          <ConfirmActionForm
-            action={deleteCashierAction}
-            fields={{ cashierId: cashier.id }}
-            label="Delete cashier…"
-            warning={`Delete ${cashier.fullName}'s account permanently?`}
-          />
-        </CardBody>
-      </Card>
     </div>
   );
 }

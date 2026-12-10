@@ -19,6 +19,7 @@ import {
 } from "@/lib/pos/pricing";
 import type { PosCustomer, PosProduct } from "@/services/pos/types";
 import type { PaymentMethod } from "@/types/models";
+import { CURRENCY_SYMBOL, formatMoney } from "@/lib/utils/format";
 
 type CartLine = {
   productId: string;
@@ -40,7 +41,6 @@ export function Checkout({
   products,
   categories,
   customers,
-  currency,
   maxDiscountPercent,
   allowNegativeStock,
   canSell,
@@ -48,16 +48,12 @@ export function Checkout({
   products: PosProduct[];
   categories: { id: string; name: string }[];
   customers: PosCustomer[];
-  currency: string;
   maxDiscountPercent: number;
   allowNegativeStock: boolean;
   /** false = no open shift (cashier): the screen is shown read-only. */
   canSell: boolean;
 }) {
-  const money = useMemo(() => {
-    const fmt = new Intl.NumberFormat("en-US", { style: "currency", currency });
-    return (n: number) => fmt.format(n);
-  }, [currency]);
+  const money = formatMoney;
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -198,12 +194,12 @@ export function Checkout({
     });
   }
 
-  // Quick cash amounts: exact, then round-ups.
+  // Quick cash amounts: exact, then round-ups to Pakistani notes.
   const quickCash = [
     ...new Set(
       [
         totals.total,
-        ...[1, 5, 10, 20, 50, 100].map((step) => Math.ceil(totals.total / step) * step),
+        ...[10, 50, 100, 500, 1000, 5000].map((step) => Math.ceil(totals.total / step) * step),
       ].filter((v) => v >= totals.total && v > 0),
     ),
   ].slice(0, 5);
@@ -421,7 +417,7 @@ export function Checkout({
                         className="rounded-md px-1.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-300 hover:bg-slate-50"
                         aria-label="Switch between amount and percent"
                       >
-                        {line.discountMode === "amount" ? currency : "%"}
+                        {line.discountMode === "amount" ? CURRENCY_SYMBOL : "%"}
                       </button>
                       <button
                         type="button"

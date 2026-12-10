@@ -55,7 +55,7 @@ const createFields = {
   email: "",
   phone: "",
   address: "",
-  currency: "USD",
+  currency: "USD", // tampered: must be ignored, every shop uses PKR
   taxRate: "5",
   receiptPrefix: "SMK",
   planId: "10000000-0000-4000-8000-000000000001",

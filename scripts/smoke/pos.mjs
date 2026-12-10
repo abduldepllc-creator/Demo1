@@ -20,8 +20,8 @@ import {
 
 console.log(`\nPOS smoke test against ${BASE}\n`);
 
-const MILK = "50000000-0000-4000-8000-000000000104"; // 1.10 + 5% tax
-const WATER = "50000000-0000-4000-8000-000000000110"; // 0.80, 0% tax
+const MILK = "50000000-0000-4000-8000-000000000104"; // Rs 280 + 5% tax
+const WATER = "50000000-0000-4000-8000-000000000110"; // Rs 70, 0% tax
 const CHOCOLATE = "50000000-0000-4000-8000-000000000113"; // out of stock
 const CHECKOUT_DIR = "(cashier)/pos/checkout";
 const visibleText = (html) => html.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ");
@@ -31,7 +31,7 @@ const sell = (cookie, items, extra = {}) =>
     "/pos/checkout",
     CHECKOUT_DIR,
     "completeSaleAction",
-    [{ items, paymentMethod: "cash", amountPaid: 50, customerId: null, notes: null, ...extra }],
+    [{ items, paymentMethod: "cash", amountPaid: 1000, customerId: null, notes: null, ...extra }],
     cookie,
   );
 
@@ -64,20 +64,20 @@ await check("complete a sale: database prices, tax and change", async () => {
       { productId: MILK, quantity: 2, discountAmount: 0 },
       { productId: WATER, quantity: 3, discountAmount: 0 },
     ],
-    { amountPaid: 10 },
+    { amountPaid: 1000 },
   );
-  // Milk 2.20 + 5% tax 0.11 = 2.31; water 2.40, no tax → 4.71; change 5.29
+  // Milk 560 + 5% tax 28 = 588; water 210, no tax → 798; change 202
   assert(r.ok === true, JSON.stringify(r));
-  assert(r.total === 4.71 && r.changeDue === 5.29, `total ${r.total} change ${r.changeDue}`);
+  assert(r.total === 798 && r.changeDue === 202, `total ${r.total} change ${r.changeDue}`);
   assert(/^GV-\d{6}$/.test(r.receiptNumber), r.receiptNumber);
   saleId = r.saleId;
 });
 await check("discount above the cashier's 5% limit is refused", async () => {
-  const r = await sell(priya, [{ productId: MILK, quantity: 1, discountAmount: 0.5 }]);
+  const r = await sell(priya, [{ productId: MILK, quantity: 1, discountAmount: 15 }]); // 15 / 280 ≈ 5.4%
   assert(r.ok === false && r.error.includes("exceeds your limit of 5%"), JSON.stringify(r));
 });
 await check("discount exactly at the limit is allowed", async () => {
-  const r = await sell(priya, [{ productId: MILK, quantity: 2, discountAmount: 0.11 }]);
+  const r = await sell(priya, [{ productId: MILK, quantity: 2, discountAmount: 28 }]); // 5% of 560
   assert(r.ok === true, JSON.stringify(r));
 });
 await check("out-of-stock product is refused", async () => {
@@ -86,7 +86,7 @@ await check("out-of-stock product is refused", async () => {
 });
 await check("underpayment is refused", async () => {
   const r = await sell(priya, [{ productId: MILK, quantity: 1, discountAmount: 0 }], {
-    amountPaid: 0.5,
+    amountPaid: 100,
   });
   assert(r.ok === false && r.error.includes("less than the total"), JSON.stringify(r));
 });
@@ -94,7 +94,7 @@ await check("a price sent by the browser is ignored", async () => {
   const r = await sell(priya, [
     { productId: MILK, quantity: 1, discountAmount: 0, unitPrice: 0.01 },
   ]);
-  assert(r.ok === true && r.total === 1.16, JSON.stringify(r));
+  assert(r.ok === true && r.total === 294, JSON.stringify(r));
 });
 
 console.log("\nReceipts");
@@ -104,9 +104,9 @@ await check("receipt shows items, totals, payment and the shop footer", async ()
     "Whole Milk 1L",
     "Mineral Water 500ml",
     "TOTAL",
-    "$4.71",
+    "Rs 798.00",
     "Change",
-    "$5.29",
+    "Rs 202.00",
     "Priya Shah",
     "Thank you for shopping local!",
   ]) {
@@ -128,37 +128,38 @@ await check("cashier without a shift is asked to open one and cannot sell", asyn
   const r = await sell(sam, [{ productId: MILK, quantity: 1, discountAmount: 0 }]);
   assert(r.ok === false && r.error === "Open a shift before making sales", JSON.stringify(r));
 });
-await check("open a shift with a 100.00 float, then sell", async () => {
-  const opened = await submitForm("/pos/shift", 'name="openingCash"', { openingCash: "100" }, sam);
+await check("open a shift with a Rs 5,000 float, then sell", async () => {
+  const opened = await submitForm("/pos/shift", 'name="openingCash"', { openingCash: "5000" }, sam);
   assert(opened.body.includes("Shift opened"), `status ${opened.status}`);
   const again = await submitForm(
     "/pos/checkout",
     'name="openingCash"',
-    { openingCash: "5" },
+    { openingCash: "500" },
     sam,
   ).catch(() => null);
   assert(!again || !again.body.includes("Shift opened"), "a second shift could be opened");
   const r = await sell(sam, [{ productId: MILK, quantity: 1, discountAmount: 0 }], {
-    amountPaid: 2,
+    amountPaid: 300,
   });
   assert(r.ok === true, JSON.stringify(r));
 });
 await check("shift page expects float + cash sales; closing reports the difference", async () => {
   const text = visibleText(await (await get("/pos/shift", sam)).text());
-  assert(text.includes("$101.16"), "expected cash should be 100.00 + 1.16");
+  assert(text.includes("Rs 5,294.00"), "expected cash should be 5,000 + 294");
   const closed = await submitForm(
     "/pos/shift",
     'name="countedCash"',
-    { countedCash: "100.16", notes: "1.00 missing" },
+    { countedCash: "5194", notes: "Rs 100 missing" },
     sam,
   );
   assert(
-    closed.body.includes("Expected 101.16, counted 100.16") && closed.body.includes("1.00 short"),
+    closed.body.includes("Expected Rs 5,294.00, counted Rs 5,194.00") &&
+      closed.body.includes("Rs 100.00 short"),
     "close message",
   );
   const after = visibleText(await (await get("/pos/shift", sam)).text());
   assert(
-    after.includes("No open shift") && after.includes("−$1.00"),
+    after.includes("No open shift") && after.includes("−Rs 100.00"),
     "history should show the shortfall",
   );
 });
@@ -177,7 +178,7 @@ await check("a Shop Admin may sell without a shift and sees all receipts", async
   const gina = (await login("owner.greenvalley@example.com", DEMO_PASSWORD)).cookie;
   const html = await (await get("/pos/checkout", gina)).text();
   assert(html.includes("No shift is open") && html.includes("Shop Admin"), "admin till view");
-  const r = await sell(gina, [{ productId: MILK, quantity: 1, discountAmount: 1.1 }]); // 100% discount: no limit
+  const r = await sell(gina, [{ productId: MILK, quantity: 1, discountAmount: 280 }]); // 100% discount: no limit
   assert(r.ok === true && r.total === 0, JSON.stringify(r));
   assert(
     (await (await get("/pos/receipts", gina)).text()).includes(saleId),

@@ -21,7 +21,7 @@ A single Point of Sale platform that is rented out to many shops. Each shop
 6. [Folder Structure](#folder-structure)
 7. [Routing Map](#routing-map)
 8. [Authentication and Route Protection](#authentication-and-route-protection)
-9. [Super Admin Area](#super-admin-area)
+9. [Super Admin Area](#super-admin-area) (and [Design System](#design-system))
 10. [Shop Admin Area](#shop-admin-area)
 11. [Cashier POS](#cashier-pos)
 12. [Database](#database)
@@ -239,25 +239,29 @@ Multi-Tenent-System/
 │   ├── components/
 │   │   ├── auth/
 │   │   │   └── login-form.tsx    # Sign-in form (Client Component)
-│   │   ├── ui/                   # Button, Input, Label, Alert, Badge, Card,
-│   │   │                         #   StatCard, Table, Field
+│   │   ├── ui/                   # Button, Input, Label, Alert, Badge, Card, StatCard,
+│   │   │                         #   Table, Field, Avatar, Modal (<dialog>), Toast,
+│   │   │                         #   Switch (toggle over a checkbox), FormSection
 │   │   ├── layout/
-│   │   │   ├── app-shell.tsx     # Header + nav + content frame for role areas
+│   │   │   ├── app-shell.tsx     # Header + nav + content frame (POS)
 │   │   │   ├── area-nav.tsx      # Section links, highlights the current one
+│   │   │   ├── sidebar-shell.tsx # Dark sidebar layout for Super Admin and Shop Admin
+│   │   │   ├── sidebar-nav.tsx   # Grouped icon links per area + phone drawer
 │   │   │   └── user-menu.tsx     # User name, role, shop, sign-out button
 │   │   ├── shared/
 │   │   │   ├── page-header.tsx   # Page title, description, actions
-│   │   │   ├── confirm-action-form.tsx # Two-step "Delete… → Yes, delete" button
+│   │   │   ├── confirm-action-form.tsx # Button that opens a confirmation modal
 │   │   │   └── placeholder-page.tsx # Temporary page body + loading skeleton
-│   │   ├── super-admin/          # Shops/activity tables, status badges,
-│   │   │                         #   create-shop, subscription, suspend/delete forms
+│   │   ├── super-admin/          # admin-shell (uses layout/sidebar-shell),
+│   │   │                         #   shops table, activity timeline, status badges,
+│   │   │                         #   create-shop, subscription, suspend/delete modals
 │   │   ├── shop-admin/
 │   │   │   ├── product-form.tsx  # Create/edit product with live margin
 │   │   │   ├── forms.tsx         # Category, stock, cashier, customer, void, settings forms
 │   │   │   ├── movements-table.tsx # Stock movement history
 │   │   │   ├── range-picker.tsx  # Today / 7 days / 30 days / month / custom dates
-│   │   │   ├── day-bars.tsx      # Net sales per day bar chart (no chart library)
-│   │   │   └── badges.tsx        # Stock and sale-status badges
+│   │   │   ├── day-bars.tsx      # Net sales per day column chart (no chart library)
+│   │   │   └── badges.tsx        # Stock, sale-status and payment badges
 │   │   └── pos/
 │   │       ├── checkout.tsx      # The till: product grid, cart, payment (Client Component)
 │   │       ├── receipt.tsx       # 80 mm receipt layout (no cost data)
@@ -275,7 +279,7 @@ Multi-Tenent-System/
 │   │   │   ├── index.ts          # Typed access to the mock data + demo logins
 │   │   │   └── store.ts          # Editable in-memory copy used while the app runs
 │   │   ├── platform/
-│   │   │   └── attention.ts      # "Needs attention" rules, revenue per currency
+│   │   │   └── attention.ts      # "Needs attention" rules, total revenue
 │   │   ├── shop/
 │   │   │   └── reports.ts        # Report maths + date ranges (pure, unit-tested)
 │   │   ├── pos/
@@ -450,6 +454,41 @@ export async function updateProduct(formData: FormData) {
 
 ---
 
+## Design System
+
+No component or CSS framework beyond **Tailwind CSS** (already in the project): it
+ships only the classes actually used and has no runtime. Icons are
+**lucide-react** (only the icons used are bundled). Modals and toasts are built
+in-house on browser features, so the redesign added **no new dependencies**.
+
+- **Colours** (`src/app/globals.css`): a professional **indigo brand** palette
+  (`brand-50 … brand-950`, e.g. `bg-brand-600`) on **slate** neutrals, with
+  emerald = success, amber = warning, rose = danger. Font: Geist.
+- **Buttons** (`ui/button.tsx`): `primary`, `secondary`, `ghost`, `success`,
+  `warning`, `warning-outline`, `danger`, `danger-outline`.
+- **Confirmation modals** (`ui/modal.tsx`): built on the native `<dialog>`
+  element, which gives keyboard focus trapping, Esc to close and a dimmed
+  backdrop. Tones: `danger`, `warning`, `success`, `brand`, each with a
+  matching icon.
+- **Toasts** (`ui/toast.tsx`): `toast.success(…)` from any Client
+  Component; shown bottom-right and dismissed automatically.
+- **Forms:** `FormSection` (icon, title, description card) and `Switch`
+  (a toggle that is a real checkbox underneath, so forms work without JS).
+- **Money:** one platform currency, **Pakistani rupees (PKR)**. Always format
+  amounts with `formatMoney()` from `src/lib/utils/format.ts`: it prints
+  `Rs 1,234.50` (negative: `-Rs 1.00`) identically on the server and in
+  every browser. Use `CURRENCY` / `CURRENCY_SYMBOL` instead of typing
+  "PKR" or "Rs". Icons avoid dollar signs (`Banknote`, `ReceiptText`).
+- **Other pieces:** `Avatar` (initials with a stable colour per name),
+  `StatCard` with icon and tone, `Badge` with a status dot, `Alert` with
+  icons, and `PageHeader` with eyebrow and back link.
+- **Motion:** short fade/slide-ins for modals, drawer and toasts, switched off
+  for users who ask for reduced motion.
+
+The **login page**, the **Super Admin area** and the **Shop Admin area** use
+the full design. The POS picks up the new colours and controls but keeps its
+earlier layout until it is redesigned.
+
 ## Super Admin Area
 
 Sign in as `superadmin@example.com` (password `Password123!`).
@@ -476,8 +515,8 @@ Rules worth knowing:
   past-due shops show up under "Needs attention"; suspend them if needed.
 - **Every action is logged** with who did it (`shop.created`, `shop.suspended`,
   `shop.reactivated`, `shop.deleted`, `subscription.updated`).
-- **Revenue is shown per currency.** Shops can use different currencies, so
-  totals are never mixed. Plan prices are in USD.
+- **All money is in Pakistani rupees (PKR).** Shop revenue, platform totals
+  and plan prices are all shown as `Rs 1,234.50`. New shops always get PKR.
 - **Billing dates are shown in UTC**, so a period ending "Dec 31" never shows
   as "Jan 1" on a computer ahead of UTC.
 - **In Supabase mode**, creating a shop uses the secret key only to create the
@@ -503,7 +542,7 @@ session, never from the URL or a form field.
 | **Reports**    | Any period: gross sales, discounts, net sales, cost, **gross profit**, **margin**, tax; by day, top products, by cashier, by payment  |
 | **Customers**  | Search, add, edit, delete; purchases and total spent per customer                                                                     |
 | **Staff**      | Add cashiers (within the plan limit) with a **max discount %**; deactivate, reset password, delete                                    |
-| **Settings**   | Shop name, contact, currency, default tax rate, receipt footer, allow selling below zero stock                                        |
+| **Settings**   | Shop name, contact, default tax rate, receipt footer, allow selling below zero stock (currency is shown, fixed to PKR)                |
 
 Rules worth knowing:
 
@@ -602,6 +641,7 @@ They live in `supabase/migrations/` and run in filename order:
 | `20261209000004_rls_policies.sql`              | Row Level Security on every table (access matrix is at the top of the file)      |
 | `20261209000005_business_functions.sql`        | `open_shift`, `close_shift`, `create_sale`, `void_sale`, `get_platform_stats`    |
 | `20261209000006_grants.sql`                    | Locks out signed-out visitors; limits which functions the API can call           |
+| `20261210000007_platform_currency_pkr.sql`     | Sets every shop to PKR and adds a check so no other currency can be stored       |
 
 > Never edit a migration that has already been applied to a project. Create a
 > new one with `npm run db:migration:new <name>`.
@@ -674,8 +714,22 @@ the password `Password123!`.**
 
 The seed also includes 22 products (one low in stock, one out of stock), cost
 prices, customers, closed and open shifts, 9 sales (one voided, one cash
-drawer that was 1.00 short) and activity log entries. The sales are created
+drawer that was Rs 100 short) and activity log entries. The sales are created
 through the real `create_sale` function, so every total is genuine.
+
+All amounts are realistic **Pakistani rupee** prices, for example:
+
+| Item / plan                     |                      Price (PKR) | Cost (PKR) |
+| ------------------------------- | -------------------------------: | ---------: |
+| Whole Milk 1L                   |                              280 |        220 |
+| Bananas (per kg)                |                              200 |        140 |
+| White Bread Loaf                |                              200 |        150 |
+| Mineral Water 500ml             |                               70 |         40 |
+| Phone X1 128GB                  |                          139,999 |    118,000 |
+| Screen Repair Service           |                           12,000 |      6,500 |
+| Starter / Pro / Enterprise plan | 2,999 / 7,999 / 14,999 per month |          — |
+
+Cash drawers open with Rs 3,000–10,000.
 
 **Mock mode** (`NEXT_PUBLIC_DATA_SOURCE=mock`, the default) lets the app run
 with no Supabase account. `src/lib/mock/data.json` is **generated** from the
@@ -787,6 +841,9 @@ argument: `node scripts/smoke/shop.mjs http://localhost:3001`.
   `smoke:shop`, because `smoke:shop` changes the receipt footer that
   `smoke:pos` checks.
 - Only one `next dev` can run per project folder; stop any other one first.
+- To test a production build (`npm run build`, then `next start` with
+  `MOCK_SESSION_SECRET` set) while `next dev` also runs in this folder, set
+  `SMOKE_NEXT=start` so `smoke:pos` reads the production action ids.
 
 ---
 
@@ -1099,3 +1156,170 @@ Each step is logged here when it is completed.
   passed `smoke:auth` 20/20, `smoke:admin` 23/23 and `smoke:shop` 33/33. Not
   yet verified against a real Supabase project (none connected).
 - **Code** is on GitHub: https://github.com/abduldepllc-creator/Demo1
+
+### Fix: no sideways scrolling on phones (2026-12-10)
+
+- **Problem:** on phones, pages could be dragged sideways because the content
+  was wider than the screen. Measured in headless Chrome at 360, 390 and 430 px
+  across every page of all three roles: **21 of 81** page/width combinations
+  overflowed (dashboards, receipt detail, inventory, staff, subscriptions,
+  categories, product page, and the date-range filter on Sales and Reports).
+- **Causes and fixes** (in shared components, so every page benefits):
+  1. **Grid columns stretched to fit wide tables.** A grid item is at least as
+     wide as its content by default. `globals.css` now gives grid children
+     `min-width: 0`, and `Card` has `min-w-0`, so wide tables scroll inside
+     their own card instead.
+  2. **Hidden screen-reader labels in table headers escaped the table's scroll
+     box** (absolutely positioned, with no positioned parent). The table's
+     scroll wrapper is now `relative`, so they stay inside it.
+  3. **The From / To / Apply date row didn't wrap.** It now wraps on narrow
+     screens.
+  4. **Safety nets:** long words such as emails break only when they would
+     overflow (`overflow-wrap: break-word`), and the section nav can shrink and
+     scroll within the header row.
+- **Result:** **0 of 81** combinations overflow. Screenshots were checked too:
+  wide tables scroll inside their cards, and cards fit the screen.
+- **Correction to Step 7:** `tests/unit/pricing-parity.test.ts` had an unused
+  `@ts-expect-error` directive that failed `npm run typecheck` (the Step 7 type
+  check ran before that test was written). Removed; `typecheck` passes now.
+- **Verified:** `typecheck`, `lint`, `format:check`, `npm test` (104/104) and
+  `build` pass.
+
+### UI: login page and Super Admin redesign (2026-12-10)
+
+- **Design system:** indigo brand palette on slate neutrals, new button
+  variants, consistent inputs and selects, status badges with dots, alerts with
+  icons, avatars, stat cards with icons, and reduced-motion support. See
+  [Design System](#design-system). **No new dependencies** (Tailwind + lucide
+  only).
+- **Login:** split screen with a brand panel and feature highlights (large
+  screens), icons in the fields, a show/hide password toggle, and demo accounts
+  as colour-coded role cards.
+- **Super Admin layout:** a dark sidebar with icon navigation and the signed-in
+  user (with sign out). On phones it becomes a top bar with a slide-in menu
+  drawer (native `<dialog>`).
+- **Dashboard:** welcome banner with quick actions, icon stat cards (two per row
+  on phones), "Top shops by revenue" bars (scaled per currency), "Needs
+  attention" cards with reason chips, a shops table and an activity timeline.
+- **Shops:** status tabs with counts, search, shop avatars.
+- **New shop:** three numbered sections, plan picker cards, a password
+  generator with show/hide, and a live preview (avatar, address, plan, billing,
+  first receipt number).
+- **Shop detail:** header card with Suspend / Reactivate / Delete, a
+  suspended-shop banner, subscription summary tiles, contact details with
+  icons, staff with avatars and role badges, and an activity timeline.
+- **Confirmation modals:** Suspend (amber, consequences listed, reason
+  required), Reactivate (green), Delete (red, shows what will be lost, button
+  disabled until the slug is typed). Success shows a toast.
+- **Subscriptions:** pricing cards with limits, shop count and MRR per plan
+  ("Most used" highlighted), and a shop table with issue chips.
+- **Activity:** a timeline with an icon and colour per kind of event, and the
+  filter in the card header.
+- **Kept compatible:** all form field names, Server Actions and checked texts
+  are unchanged. The modal forms pass the Server Actions directly.
+- **Verified:**
+  - Screenshots at desktop (1440 px) and phone (390 px) widths of the login
+    page, every Super Admin page, both modals and the phone drawer; no
+    browser console errors; Esc closes modals.
+  - `npm test` 104/104; smoke `auth` 20/20, `admin` 23/23, `pos` 17/17,
+    `shop` 33/33.
+  - Phone overflow check 0/81; `typecheck`, `lint`, `format:check` and `build`
+    pass.
+
+### UI: Shop Admin redesign (2026-12-10)
+
+- **Layout:** the same dark sidebar as Super Admin (now one shared
+  `layout/sidebar-shell.tsx`), with links grouped into Overview, Catalog,
+  Sales and Team & shop, an "Open POS" button, and the shop name under the
+  user. Phones get a top bar and a slide-in drawer.
+- **Dashboard:** welcome banner with today's summary and quick actions, stat
+  cards with icons and change vs yesterday, a 7-day column chart (total and
+  best day), low-stock bars and the latest receipts with payment badges.
+- **Products:** filters in a toolbar, product avatars, margin chips, stock
+  badges and a plan-usage bar. **New / edit product:** sectioned form
+  (details, pricing, stock) with toggles, and a sticky summary showing profit
+  per unit and a margin bar. Delete sits in a danger zone behind a modal.
+- **Categories, Inventory, Customers, Staff:** list rows and cards with
+  avatars; inventory shows stock-level bars and stock changes are picked with
+  cards (Received, Damaged, Stock count); staff are shown as team cards with a
+  plan-usage bar.
+- **Sales:** "Sales history" with filters in the card header and payment
+  badges. **Receipt page:** info tiles, item table, a gross-profit box and a
+  red **Void sale** confirmation modal (reason required).
+- **Reports and Settings:** icon stat cards, ranked top products, cashier
+  avatars; plan usage bars and a live receipt preview.
+- **Confirmation modals everywhere:** every delete or deactivate in Shop Admin
+  now opens a modal in the theme (`shared/confirm-action-form.tsx`) and
+  shows a toast on success.
+- **Kept compatible:** form field names, Server Actions and the shop-from-
+  session rule are unchanged; modal forms pass Server Actions directly, so
+  they also work without JavaScript. No new dependencies.
+- **Test fix:** the shop smoke test picked the wrong category id when renaming
+  its test category (it matched "Bakery"), so it deleted Bakery in mock data
+  while still passing. It now finds the id inside the right form.
+- **Verified:**
+  - Screenshots at 1440 px and 390 px of every Shop Admin page, the delete
+    and void modals and the phone drawer; no browser console errors.
+  - `npm test` 104/104; smoke `auth` 20/20, `admin` 23/23, `pos` 17/17,
+    `shop` 33/33.
+  - Phone overflow check 0/81; `lint`, `format:check` and `build` pass.
+
+### Platform currency: Pakistani rupees (2026-12-10)
+
+- **One currency everywhere.** Every amount on every screen (Super Admin,
+  Shop Admin, POS, receipts, shift close messages, plan prices) shows as
+  `Rs 1,234.50`. One shared formatter, `formatMoney()` in
+  `src/lib/utils/format.ts`, replaces the separate formatters that were
+  spread across pages and components.
+- **No currency choice any more.** The "Currency" box on the new-shop form and
+  in Shop Admin settings is now read-only ("Pakistani rupee (Rs, PKR)"). The
+  server ignores any currency sent in a form, and new shops are always created
+  with PKR.
+- **Enforced by the database.** New migration
+  `20261210000007_platform_currency_pkr.sql` sets existing shops to PKR,
+  makes PKR the default and adds a check constraint, so no other currency can
+  be stored. It is safe to run on a database that already has data. Seed and
+  dummy data now use PKR.
+- **Amounts are not converted.** Only the currency label changed; stored prices
+  keep their numbers. (The dummy prices were converted in the next entry.)
+- **Simpler Super Admin totals.** Revenue is one PKR total instead of a list
+  per currency. Dollar-sign icons were replaced with neutral ones.
+- **Tidy-up:** pages that loaded the shop only to read its currency no longer
+  do.
+- **Tests:** new database check that every shop is PKR and other currencies
+  are refused; unit tests check that a submitted "usd" is ignored; smoke tests
+  expect `Rs` amounts and send a tampered `currency=USD` that must be
+  ignored. New `SMOKE_NEXT=start` option for running `smoke:pos` against a
+  production build.
+- **Verified:** `npm test` 104/104; `db:check` 35/35; smoke `auth` 20/20,
+  `admin` 23/23, `pos` 17/17, `shop` 33/33 (on a production build);
+  phone overflow check 0/81; screenshots checked; `typecheck`, `lint`,
+  `format:check` and `build` pass.
+- **Also in this round:** the Tailwind class-name warnings were fixed
+  (`bg-linear-to-*`, `max-w-65`), and a hydration warning caused by browser
+  extensions that add attributes to `<body>` (e.g. ColorZilla) is silenced
+  on `<body>` only.
+
+### Realistic rupee dummy prices (2026-12-11)
+
+- **Seed converted to PKR amounts.** All 22 products got realistic Pakistani
+  prices and costs (e.g. milk Rs 280, bread Rs 200, Phone X1 Rs 139,999,
+  screen repair Rs 12,000). Plans are Rs 2,999 / 7,999 / 14,999 a month. The
+  seeded sales use rupee cash payments, discounts and drawer floats, and
+  Sam's demo shift now closes Rs 100 short. Margins stay realistic (about
+  15–75%). Only numbers changed: ids, names, stock and the structure of the
+  seed are the same. `src/lib/mock/data.json` was regenerated.
+- **POS quick cash:** the suggested amounts now round up to Pakistani notes
+  (Rs 10, 50, 100, 500, 1,000, 5,000) instead of 1 / 5 / 20.
+- **Tests updated with hand-checked values,** e.g. milk 280 + 5% tax = 294;
+  a cart of 2 milk + 3 water = 798 with Rs 202 change; Green Valley's
+  30-day revenue = 1,113 + 1,333.50 + 1,701 + 798 + 362.25 = Rs 5,307.75
+  (same in `db:check`, unit tests and reports). Discount-limit tests use
+  rupee amounts (Rs 15 on Rs 280 is over 5%; Rs 28 on Rs 560 is exactly 5%).
+- **No database change needed.** If the old seed was already loaded into a
+  Supabase project, re-run the seed on a fresh database to get the new
+  prices; the migrations are unchanged.
+- **Verified:** `npm test` 104/104; `db:check` 35/35; smoke `auth` 20/20,
+  `admin` 23/23, `pos` 17/17, `shop` 33/33 (production build); phone
+  overflow check 0/81; screenshots checked; `typecheck`, `lint`,
+  `format:check` and `build` pass.

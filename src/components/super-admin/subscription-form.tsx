@@ -2,14 +2,15 @@
 
 import { useActionState } from "react";
 import { updateSubscriptionAction } from "@/actions/super-admin/shops";
-import type { FormState } from "@/lib/forms";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, fieldAria, selectClass } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import type { FormState } from "@/lib/forms";
 import type { SubscriptionStatus } from "@/types/models";
 import type { PlanOption } from "./create-shop-form";
 import { SUBSCRIPTION_STATUS_LABELS } from "./status-badges";
+import { formatMoney } from "@/lib/utils/format";
 
 export function SubscriptionForm({
   shopId,
@@ -30,7 +31,7 @@ export function SubscriptionForm({
   return (
     <form action={action} className="space-y-4" noValidate>
       <input type="hidden" name="shopId" value={shopId} />
-      {state.ok ? <Alert tone="info">{state.message}</Alert> : null}
+      {state.ok ? <Alert tone="success">{state.message}</Alert> : null}
       {state.error ? <Alert tone="error">{state.error}</Alert> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -42,7 +43,7 @@ export function SubscriptionForm({
           >
             {plans.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} ({p.priceMonthly.toFixed(2)}/month)
+                {p.name} ({formatMoney(p.priceMonthly)}/month)
               </option>
             ))}
           </select>
@@ -68,11 +69,10 @@ export function SubscriptionForm({
           />
         </Field>
       </div>
-      <p className="text-xs text-slate-500">
-        Changing the subscription does not suspend the shop. Use &ldquo;Suspend shop&rdquo; below to
-        block access.
-      </p>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        <p className="text-xs text-slate-500">
+          Changing the subscription does not block access. Use &ldquo;Suspend shop&rdquo; for that.
+        </p>
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save subscription"}
         </Button>

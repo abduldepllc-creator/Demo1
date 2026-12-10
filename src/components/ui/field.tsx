@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { controlClass } from "./input";
 import { Label } from "./label";
 
 /** Label + control + hint/error, with the ids wired up for screen readers. */
@@ -20,7 +21,7 @@ export function Field({
       <Label htmlFor={id}>{label}</Label>
       {children}
       {error ? (
-        <p id={`${id}-error`} className="text-sm text-red-600">
+        <p id={`${id}-error`} className="text-sm text-rose-600">
           {error}
         </p>
       ) : hint ? (
@@ -42,5 +43,5 @@ export function fieldAria(id: string, error?: string) {
   } as const;
 }
 
-export const selectClass =
-  "h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 focus:outline-none aria-invalid:border-red-500";
+/** Same look as <Input> for native <select> elements. */
+export const selectClass = controlClass;

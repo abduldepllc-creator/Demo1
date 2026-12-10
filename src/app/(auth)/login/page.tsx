@@ -10,16 +10,21 @@ export const metadata: Metadata = { title: "Sign in · Multi-Tenant POS" };
 
 // Built on the server; only these few strings reach the browser, never the mock data file.
 const demoAccounts: DemoAccount[] | undefined = isMockMode
-  ? DEMO_ACCOUNTS.map((a) => ({ email: a.email, role: ROLE_LABELS[a.role], shop: a.shop }))
+  ? DEMO_ACCOUNTS.map((a) => ({
+      email: a.email,
+      roleKey: a.role,
+      role: ROLE_LABELS[a.role],
+      shop: a.shop,
+    }))
   : undefined;
 const demoPassword = isMockMode ? DEMO_PASSWORD : undefined;
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <>
-      <h1 className="text-lg font-semibold text-slate-900">Sign in</h1>
-      <p className="mt-1 mb-6 text-sm text-slate-500">
-        Use the account your administrator gave you.
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Welcome back</h1>
+      <p className="mt-1.5 mb-8 text-sm text-slate-500">
+        Sign in with the account your administrator gave you.
       </p>
 
       {/* ?next= is request data, so under Cache Components it must sit inside <Suspense>. */}
@@ -27,8 +32,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <LoginFormWithNext searchParams={searchParams} />
       </Suspense>
 
-      <p className="mt-6 text-center text-sm">
-        <Link href="/forgot-password" className="text-slate-600 underline-offset-4 hover:underline">
+      <p className="mt-8 text-center text-sm text-slate-500">
+        Trouble signing in?{" "}
+        <Link href="/forgot-password" className="text-brand-600 hover:text-brand-700 font-medium">
           Forgot your password?
         </Link>
       </p>

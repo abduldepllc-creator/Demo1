@@ -46,9 +46,9 @@ const GINA: PosUser = {
   role: "shop_admin",
   shop: { id: GV },
 };
-const MILK = "50000000-0000-4000-8000-000000000104"; // 1.10, 5% tax
-const WATER = "50000000-0000-4000-8000-000000000110"; // 0.80, 0% tax
-const BANANAS = "50000000-0000-4000-8000-000000000101"; // 1.20 / kg
+const MILK = "50000000-0000-4000-8000-000000000104"; // Rs 280, 5% tax
+const WATER = "50000000-0000-4000-8000-000000000110"; // Rs 70, 0% tax
+const BANANAS = "50000000-0000-4000-8000-000000000101"; // Rs 200 / kg
 const CHOCOLATE = "50000000-0000-4000-8000-000000000113"; // 0 in stock
 const CMH_CHARGER = "50000000-0000-4000-8000-000000000203";
 const JOHN = "60000000-0000-4000-8000-000000000101";
@@ -107,28 +107,29 @@ describe("shifts", () => {
   });
 
   it("closing computes expected cash = opening + completed cash sales", async () => {
-    await pos.openShift(SAM, 100);
+    await pos.openShift(SAM, 5000);
     const cash = await pos.createSale(
       SAM,
-      sale([{ productId: MILK, quantity: 2, discountAmount: 0 }], { amountPaid: 5 }),
+      sale([{ productId: MILK, quantity: 2, discountAmount: 0 }], { amountPaid: 600 }),
     );
     await pos.createSale(
       SAM,
       sale([{ productId: MILK, quantity: 1, discountAmount: 0 }], {
         paymentMethod: "card",
-        amountPaid: 1.16,
+        amountPaid: 294,
       }),
     );
     const summary = (await pos.getShiftSummary(SAM))!;
     expect(summary.salesCount).toBe(2);
-    expect(summary.byMethod.card).toBe(1.16);
-    expect(summary.expectedCash).toBe(100 + cash.total);
+    expect(cash.total).toBe(588);
+    expect(summary.byMethod.card).toBe(294);
+    expect(summary.expectedCash).toBe(5000 + cash.total);
 
-    const closed = await pos.closeShift(SAM, 102, "short");
+    const closed = await pos.closeShift(SAM, 5580, "short");
     expect(closed).toMatchObject({
       status: "closed",
-      expected_cash: 100 + cash.total,
-      closing_cash: 102,
+      expected_cash: 5000 + cash.total,
+      closing_cash: 5580,
       notes: "short",
     });
     await expect(pos.closeShift(SAM, 0, null)).rejects.toThrow("You have no open shift");
@@ -151,25 +152,25 @@ describe("createSale (same rules as create_sale())", () => {
       PRIYA,
       sale(
         [
-          { productId: MILK, quantity: 2, discountAmount: 0.1 },
+          { productId: MILK, quantity: 2, discountAmount: 10 },
           { productId: WATER, quantity: 3, discountAmount: 0 },
           { productId: BANANAS, quantity: 1.255, discountAmount: 0 },
         ],
-        { customerId: JOHN, amountPaid: 10 },
+        { customerId: JOHN, amountPaid: 1100 },
       ),
     );
     const expected = sumLines([
-      priceLine(1.1, 2, 0.1, 5),
-      priceLine(0.8, 3, 0, 0),
-      priceLine(1.2, 1.255, 0, 5),
+      priceLine(280, 2, 10, 5),
+      priceLine(70, 3, 0, 0),
+      priceLine(200, 1.255, 0, 5),
     ]);
     expect(s).toMatchObject({
       subtotal: expected.subtotal,
       discount_total: expected.discountTotal,
       tax_total: expected.taxTotal,
       total: expected.total,
-      amount_paid: 10,
-      change_due: Math.round((10 - expected.total) * 100) / 100,
+      amount_paid: 1100,
+      change_due: Math.round((1100 - expected.total) * 100) / 100,
       receipt_number: `GV-${String(before.counter).padStart(6, "0")}`,
       cashier_id: PRIYA.id,
       customer_id: JOHN,
@@ -205,13 +206,13 @@ describe("createSale (same rules as create_sale())", () => {
   it.each([
     [
       "discount over the cashier's limit",
-      [{ productId: MILK, quantity: 1, discountAmount: 0.1 }],
+      [{ productId: MILK, quantity: 1, discountAmount: 15 }], // 15 / 280 ≈ 5.4%
       {},
       /exceeds your limit of 5%/,
     ],
     [
       "discount larger than the price",
-      [{ productId: MILK, quantity: 1, discountAmount: 5 }],
+      [{ productId: MILK, quantity: 1, discountAmount: 300 }],
       {},
       /larger than its price/,
     ],
@@ -256,12 +257,12 @@ describe("createSale (same rules as create_sale())", () => {
   });
 
   it("allows a discount exactly at the limit, and any discount for a Shop Admin", async () => {
-    // Milk 2 × 1.10 = 2.20 → 5% = 0.11 exactly.
+    // Milk 2 × 280 = 560 → 5% = 28 exactly.
     await expect(
-      pos.createSale(PRIYA, sale([{ productId: MILK, quantity: 2, discountAmount: 0.11 }])),
+      pos.createSale(PRIYA, sale([{ productId: MILK, quantity: 2, discountAmount: 28 }])),
     ).resolves.toBeTruthy();
     await expect(
-      pos.createSale(GINA, sale([{ productId: MILK, quantity: 1, discountAmount: 1.1 }])),
+      pos.createSale(GINA, sale([{ productId: MILK, quantity: 1, discountAmount: 280 }])),
     ).resolves.toBeTruthy();
   });
 
@@ -312,7 +313,7 @@ describe("completeSaleAction", () => {
   const cart = {
     items: [{ productId: MILK, quantity: 1, discountAmount: 0 }],
     paymentMethod: "cash",
-    amountPaid: 5,
+    amountPaid: 300,
     customerId: null,
     notes: null,
   };
@@ -320,7 +321,7 @@ describe("completeSaleAction", () => {
   it("a cashier completes a sale; the result has the receipt and change", async () => {
     await signInAs(PRIYA.id, "cashier");
     const result = await completeSaleAction(cart);
-    expect(result).toMatchObject({ ok: true, total: 1.16, changeDue: 3.84 });
+    expect(result).toMatchObject({ ok: true, total: 294, changeDue: 6 });
   });
 
   it("the Super Admin cannot sell", async () => {
@@ -345,7 +346,7 @@ describe("completeSaleAction", () => {
       ...cart,
       items: [{ productId: MILK, quantity: 1, discountAmount: 0, unitPrice: 0.01 }],
     });
-    expect(tampered).toMatchObject({ ok: true, total: 1.16 });
+    expect(tampered).toMatchObject({ ok: true, total: 294 });
     expect(getMockStore().sales.length).toBe(sales + 1);
   });
 

@@ -107,6 +107,9 @@ export async function login(email, password, next) {
  * (next start). This relies on Next.js internals and may need updating after
  * a Next.js upgrade. Load the page once first so it is compiled.
  *
+ * When testing `next start` while a `next dev` also runs in this folder, set
+ * SMOKE_NEXT=start so the production manifest is used, not the dev one.
+ *
  * Returns the action's return value, or { redirect } if it redirected.
  */
 export async function callAction(pagePath, appDir, exportName, args, cookie) {
@@ -116,7 +119,8 @@ export async function callAction(pagePath, appDir, exportName, args, cookie) {
     path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")),
     "../..",
   );
-  const candidates = ["dev/server", "server"].map((dir) =>
+  const dirs = process.env.SMOKE_NEXT === "start" ? ["server"] : ["dev/server", "server"];
+  const candidates = dirs.map((dir) =>
     path.join(root, ".next", dir, "app", appDir, "page", "server-reference-manifest.json"),
   );
   const file = candidates.find((f) => existsSync(f));

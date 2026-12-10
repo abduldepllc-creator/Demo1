@@ -34,8 +34,8 @@ const productFields = (extra = {}) => ({
   barcode: "",
   categoryId: categoryId ?? "",
   unit: "pcs",
-  sellPrice: "4.00",
-  costPrice: "1.50",
+  sellPrice: "450",
+  costPrice: "180",
   taxRate: "",
   lowStockThreshold: "2",
   trackStock: "on",
@@ -96,11 +96,17 @@ await check("add a category", async () => {
     `status ${r.status}`,
   );
   const html = await (await get("/shop/categories", owner)).text();
-  const m = html.match(
-    new RegExp(`name="categoryId" value="([0-9a-f-]{36})"[^]*?value="Smoke ${tag}"`),
-  );
-  assert(m, "new category not listed");
-  categoryId = m[1];
+  // The rename form puts the hidden categoryId right before the name input,
+  // so take the LAST categoryId that appears before our category's name.
+  // (A lazy regex from the first categoryId would grab another category's id.)
+  const at = html.indexOf(`value="Smoke ${tag}"`);
+  assert(at > 0, "new category not listed");
+  const ids = [...html.slice(0, at).matchAll(/name="categoryId" value="([0-9a-f-]{36})"/g)];
+  assert(ids.length > 0, "category id not found");
+  categoryId = ids.at(-1)[1];
+  // Guard against picking the wrong row: that rename form must hold our name.
+  const formStart = html.lastIndexOf("<form", at);
+  assert(html.slice(formStart, at).includes(categoryId), "picked the wrong category id");
 });
 await check("duplicate category name is rejected", async () => {
   const r = await submitForm(
@@ -142,12 +148,15 @@ await check("duplicate SKU is rejected", async () => {
   assert(r.body.includes("already uses this SKU"), `status ${r.status} → ${r.location}`);
 });
 await check("edit price; untick 'available' (unticked checkbox = false)", async () => {
-  const fields = productFields({ sellPrice: "4.50", productId });
+  const fields = productFields({ sellPrice: "500", productId });
   delete fields.isActive;
   const r = await submitForm(`/shop/products/${productId}`, 'name="costPrice"', fields, owner);
   assert(r.body.includes("Product saved"), `status ${r.status}`);
   const list = await (await get("/shop/products?status=inactive", owner)).text();
-  assert(list.includes(`Smoke Soap ${tag}`) && list.includes("$4.50"), "not inactive at new price");
+  assert(
+    list.includes(`Smoke Soap ${tag}`) && list.includes("Rs 500.00"),
+    "not inactive at new price",
+  );
 });
 
 console.log("\nInventory");
@@ -296,7 +305,7 @@ await check("reports show profit for a custom range", async () => {
   const month = await (await get("/shop/reports?range=30d", owner)).text();
   assert(month.includes("Gross profit") && month.includes("Top products"), "report incomplete");
 });
-await check("save settings (receipt footer)", async () => {
+await check("save settings (receipt footer); currency stays PKR", async () => {
   const r = await submitForm(
     "/shop/settings",
     'name="receiptFooter"',
@@ -305,17 +314,16 @@ await check("save settings (receipt footer)", async () => {
       email: "",
       phone: "",
       address: "",
-      currency: "USD",
+      currency: "USD", // tampered: must be ignored
       taxRate: "5",
       receiptFooter: `Smoke footer ${tag}`,
     },
     owner,
   );
   assert(r.body.includes("Settings saved"), `status ${r.status}`);
-  assert(
-    (await (await get("/shop/settings", owner)).text()).includes(`Smoke footer ${tag}`),
-    "not saved",
-  );
+  const page = await (await get("/shop/settings", owner)).text();
+  assert(page.includes(`Smoke footer ${tag}`), "not saved");
+  assert(page.includes("(Rs, PKR)") && !page.includes("USD"), "currency is not locked to PKR");
 });
 
 console.log("\nClean-up deletes");

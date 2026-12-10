@@ -19,6 +19,7 @@ import {
   type ShopDetail,
   type ShopStats,
 } from "./types";
+import { CURRENCY } from "@/lib/utils/format";
 
 /** Unexpected database errors are bugs: fail loudly, never silently. */
 function fail(context: string, error: { message: string; code?: string }): never {
@@ -29,7 +30,7 @@ export async function listShopStats(): Promise<ShopStats[]> {
   const supabase = await createClient();
   const [stats, shops] = await Promise.all([
     supabase.rpc("get_platform_stats"),
-    supabase.from("shops").select("id, slug, currency, created_at"),
+    supabase.from("shops").select("id, slug, created_at"),
   ]);
   if (stats.error) fail("Loading platform stats", stats.error);
   if (shops.error) fail("Loading shops", shops.error);
@@ -42,7 +43,6 @@ export async function listShopStats(): Promise<ShopStats[]> {
       name: row.shop_name,
       slug: shop?.slug ?? "",
       status: row.shop_status,
-      currency: shop?.currency ?? "USD",
       createdAt: shop?.created_at ?? "",
       planName: row.plan_name,
       subscriptionStatus: row.subscription_status,
@@ -166,7 +166,7 @@ export async function createShop(
       email: input.email,
       phone: input.phone,
       address: input.address,
-      currency: input.currency,
+      currency: CURRENCY, // one platform currency
       tax_rate: input.taxRate,
       receipt_prefix: input.receiptPrefix,
     })

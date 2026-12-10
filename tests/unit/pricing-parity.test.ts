@@ -7,7 +7,6 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { priceLine, roundMoney, roundQuantity, sumLines } from "@/lib/pos/pricing";
-// @ts-expect-error: plain JavaScript test helper without type declarations
 import { asUser, createLocalDb } from "../../scripts/db/local-db.mjs";
 
 type Product = { id: string; sell_price: string; tax_rate: string | null; unit: string };

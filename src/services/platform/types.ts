@@ -15,7 +15,6 @@ export type ShopStats = {
   name: string;
   slug: string;
   status: ShopStatus;
-  currency: string;
   createdAt: string;
   planName: string | null;
   subscriptionStatus: SubscriptionStatus | null;

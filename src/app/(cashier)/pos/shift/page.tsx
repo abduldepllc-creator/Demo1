@@ -29,12 +29,13 @@ export default function ShiftPage() {
 
 async function Shift() {
   const user = await requireShopRole(["cashier", "shop_admin"]);
-  const [context, current, history] = await Promise.all([
+  // getPosContext also checks the cashier is still active.
+  const [, current, history] = await Promise.all([
     getPosContext(user),
     getShiftSummary(user),
     listMyShifts(user, 10),
   ]);
-  const money = (n: number) => formatMoney(n, context.shop.currency);
+  const money = (n: number) => formatMoney(n);
 
   return (
     <div className="space-y-6">
@@ -74,10 +75,7 @@ async function Shift() {
             <Card>
               <CardHeader title="Close shift" />
               <CardBody>
-                <CloseShiftForm
-                  expectedCash={current.expectedCash}
-                  currency={context.shop.currency}
-                />
+                <CloseShiftForm expectedCash={current.expectedCash} />
               </CardBody>
             </Card>
           </div>

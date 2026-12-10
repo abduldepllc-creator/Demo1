@@ -24,7 +24,7 @@ export function AreaNavFallback({ items }: { items: NavItem[] }) {
 
 function NavLinks({ items, isActive }: { items: NavItem[]; isActive: (href: string) => boolean }) {
   return (
-    <nav aria-label="Sections" className="flex gap-1 overflow-x-auto">
+    <nav aria-label="Sections" className="flex min-w-0 gap-1 overflow-x-auto">
       {items.map((item) => {
         const current = isActive(item.href);
         return (

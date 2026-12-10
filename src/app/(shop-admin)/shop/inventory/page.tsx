@@ -1,3 +1,11 @@
+import {
+  AlertTriangle,
+  ArrowDownToLine,
+  Coins,
+  History,
+  PackageX,
+  SlidersHorizontal,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -6,12 +14,14 @@ import { PageSkeleton } from "@/components/shared/placeholder-page";
 import { StockBadge } from "@/components/shop-admin/badges";
 import { MovementForm } from "@/components/shop-admin/forms";
 import { MovementsTable } from "@/components/shop-admin/movements-table";
+import { Avatar } from "@/components/ui/avatar";
 import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
 import { EmptyRow, Table, TBody, TD, TH, THead } from "@/components/ui/table";
 import { requireShopRole } from "@/lib/auth/dal";
+import { cn } from "@/lib/utils/cn";
 import { formatMoney } from "@/lib/utils/format";
 import { isUuid } from "@/lib/utils/ids";
-import { getShop, listMovements, listProducts } from "@/services/shop";
+import { listMovements, listProducts } from "@/services/shop";
 
 export const metadata: Metadata = { title: "Inventory · Multi-Tenant POS" };
 
@@ -19,6 +29,7 @@ export default function InventoryPage({ searchParams }: PageProps<"/shop/invento
   return (
     <>
       <PageHeader
+        eyebrow="Catalog"
         title="Inventory"
         description="Stock levels, deliveries, damage and stock counts. Every change is recorded."
       />
@@ -34,8 +45,7 @@ async function Inventory({ searchParams }: Pick<PageProps<"/shop/inventory">, "s
   const { product } = await searchParams;
   const productId = isUuid(product) ? product : undefined;
 
-  const [shop, products, movements] = await Promise.all([
-    getShop(user.shop.id),
+  const [products, movements] = await Promise.all([
     listProducts(user.shop.id, { status: "all" }),
     listMovements(user.shop.id, { productId, limit: 30 }),
   ]);
@@ -57,59 +67,111 @@ async function Inventory({ searchParams }: Pick<PageProps<"/shop/inventory">, "s
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Stock value (at cost)" value={formatMoney(stockValue, shop.currency)} />
-        <StatCard label="Low stock" value={low.length} hint="At or below the alert level" />
-        <StatCard label="Out of stock" value={out.length} />
+      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+        <StatCard
+          label="Stock value (at cost)"
+          value={formatMoney(stockValue)}
+          icon={Coins}
+          tone="brand"
+          hint={`${tracked.length} products tracked`}
+        />
+        <StatCard
+          label="Low stock"
+          value={low.length}
+          icon={AlertTriangle}
+          tone={low.length ? "warning" : "neutral"}
+          hint="At or below the alert level"
+        />
+        <StatCard
+          label="Out of stock"
+          value={out.length}
+          icon={PackageX}
+          tone={out.length ? "danger" : "neutral"}
+          hint={out.length ? "Cannot be sold" : "Everything is in stock"}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader title="Stock levels" description="Lowest first" />
+          <CardHeader
+            title="Stock levels"
+            icon={SlidersHorizontal}
+            description="Lowest first · click a product to record a change"
+          />
           <Table>
             <THead>
               <tr>
                 <TH>Product</TH>
                 <TH>Stock</TH>
+                <TH className="w-32">Level</TH>
                 <TH className="text-right">Alert at</TH>
                 <TH className="text-right">Value at cost</TH>
               </tr>
             </THead>
             <TBody>
               {sorted.length === 0 ? (
-                <EmptyRow colSpan={4}>No products track stock.</EmptyRow>
+                <EmptyRow colSpan={5}>No products track stock.</EmptyRow>
               ) : (
-                sorted.map((p) => (
-                  <tr key={p.id} className={p.is_active ? "" : "opacity-60"}>
-                    <TD>
-                      <Link
-                        href={`/shop/inventory?product=${p.id}`}
-                        className="font-medium text-slate-900 hover:underline"
-                      >
-                        {p.name}
-                      </Link>
-                    </TD>
-                    <TD>
-                      <StockBadge
-                        trackStock={p.track_stock}
-                        stock={p.stock_quantity}
-                        threshold={p.low_stock_threshold}
-                        unit={p.unit}
-                      />
-                    </TD>
-                    <TD className="text-right">{p.low_stock_threshold}</TD>
-                    <TD className="text-right">
-                      {formatMoney(Math.max(p.stock_quantity, 0) * p.costPrice, shop.currency)}
-                    </TD>
-                  </tr>
-                ))
+                sorted.map((p) => {
+                  const level = Math.max(p.low_stock_threshold * 2, 1);
+                  const pct = Math.min((Math.max(p.stock_quantity, 0) / level) * 100, 100);
+                  const bar =
+                    p.stock_quantity <= 0
+                      ? "bg-rose-500"
+                      : p.stock_quantity <= p.low_stock_threshold
+                        ? "bg-amber-400"
+                        : "bg-emerald-500";
+                  return (
+                    <tr
+                      key={p.id}
+                      className={cn(
+                        p.is_active ? "" : "opacity-60",
+                        p.id === productId && "bg-brand-50/60",
+                      )}
+                    >
+                      <TD>
+                        <Link
+                          href={`/shop/inventory?product=${p.id}`}
+                          className="hover:text-brand-700 flex items-center gap-3 font-medium whitespace-nowrap text-slate-900"
+                        >
+                          <Avatar name={p.name} size="sm" />
+                          {p.name}
+                        </Link>
+                      </TD>
+                      <TD>
+                        <StockBadge
+                          trackStock={p.track_stock}
+                          stock={p.stock_quantity}
+                          threshold={p.low_stock_threshold}
+                          unit={p.unit}
+                        />
+                      </TD>
+                      <TD>
+                        <div className="h-1.5 rounded-full bg-slate-100" aria-hidden>
+                          <div
+                            className={cn("h-1.5 rounded-full", bar)}
+                            style={{ width: `${Math.max(pct, p.stock_quantity > 0 ? 4 : 0)}%` }}
+                          />
+                        </div>
+                      </TD>
+                      <TD className="text-right tabular-nums">{p.low_stock_threshold}</TD>
+                      <TD className="text-right whitespace-nowrap tabular-nums">
+                        {formatMoney(Math.max(p.stock_quantity, 0) * p.costPrice)}
+                      </TD>
+                    </tr>
+                  );
+                })
               )}
             </TBody>
           </Table>
         </Card>
 
-        <Card>
-          <CardHeader title="Record stock change" />
+        <Card className="lg:sticky lg:top-8 lg:self-start">
+          <CardHeader
+            title="Record stock change"
+            icon={ArrowDownToLine}
+            description="Deliveries, damage and stock counts"
+          />
           <CardBody>
             <MovementForm
               key={productId ?? "all"}
@@ -129,9 +191,13 @@ async function Inventory({ searchParams }: Pick<PageProps<"/shop/inventory">, "s
               ? `Movements: ${products.find((p) => p.id === productId)?.name ?? ""}`
               : "Recent movements"
           }
+          icon={History}
           action={
             productId ? (
-              <Link href="/shop/inventory" className="text-sm text-slate-600 hover:underline">
+              <Link
+                href="/shop/inventory"
+                className="text-brand-600 hover:text-brand-700 text-sm font-medium"
+              >
                 Show all products
               </Link>
             ) : undefined

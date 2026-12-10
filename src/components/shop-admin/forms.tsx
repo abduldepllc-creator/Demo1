@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { ArrowDownToLine, Ban, ClipboardCheck, PackageX } from "lucide-react";
+import { useActionState, useEffect, useState } from "react";
 import { createCategoryAction, renameCategoryAction } from "@/actions/shop-admin/catalog";
 import {
   createCashierAction,
@@ -16,7 +17,12 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, fieldAria, selectClass } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "@/components/ui/toast";
+import { cn } from "@/lib/utils/cn";
 import type { FormState } from "@/lib/forms";
+import { CURRENCY, CURRENCY_NAME, CURRENCY_SYMBOL } from "@/lib/utils/format";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 
@@ -34,7 +40,7 @@ function useFormAction(action: Action) {
 function Messages({ state }: { state: FormState }) {
   return (
     <>
-      {state.ok && state.message ? <Alert tone="info">{state.message}</Alert> : null}
+      {state.ok && state.message ? <Alert tone="success">{state.message}</Alert> : null}
       {state.error ? <Alert tone="error">{state.error}</Alert> : null}
     </>
   );
@@ -85,7 +91,7 @@ export function RenameCategoryForm({ id, name }: { id: string; name: string }) {
       <Button type="submit" size="sm" variant="secondary" disabled={pending}>
         Rename
       </Button>
-      {error ? <span className="text-xs text-red-600">{error}</span> : null}
+      {error ? <span className="text-xs text-rose-600">{error}</span> : null}
       {state.ok ? <span className="text-xs text-emerald-700">{state.message}</span> : null}
     </form>
   );
@@ -97,9 +103,27 @@ export function RenameCategoryForm({ id, name }: { id: string; name: string }) {
 export type StockOption = { id: string; name: string; unit: string; stock: number };
 
 const MOVEMENT_TYPES = {
-  purchase: { label: "Stock received (purchase)", qty: "Quantity received" },
-  damage: { label: "Damaged / expired / lost", qty: "Quantity lost" },
-  adjustment: { label: "Stock count (set the counted amount)", qty: "Counted quantity" },
+  purchase: {
+    label: "Received",
+    help: "Stock delivered",
+    qty: "Quantity received",
+    icon: ArrowDownToLine,
+    on: "border-emerald-400 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-500/15",
+  },
+  damage: {
+    label: "Damaged",
+    help: "Lost or expired",
+    qty: "Quantity lost",
+    icon: PackageX,
+    on: "border-rose-400 bg-rose-50 text-rose-800 ring-2 ring-rose-500/15",
+  },
+  adjustment: {
+    label: "Stock count",
+    help: "Set what you counted",
+    qty: "Counted quantity",
+    icon: ClipboardCheck,
+    on: "border-sky-400 bg-sky-50 text-sky-800 ring-2 ring-sky-500/15",
+  },
 } as const;
 
 export function MovementForm({
@@ -125,20 +149,41 @@ export function MovementForm({
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <Messages state={state} />
-      <Field id="type" label="What happened?" error={e.type}>
-        <select
-          {...fieldAria("type", e.type)}
-          className={selectClass}
-          value={type}
-          onChange={(ev) => setType(ev.target.value as keyof typeof MOVEMENT_TYPES)}
-        >
-          {Object.entries(MOVEMENT_TYPES).map(([value, t]) => (
-            <option key={value} value={value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-      </Field>
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium text-slate-700">What happened?</legend>
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            Object.entries(MOVEMENT_TYPES) as [
+              keyof typeof MOVEMENT_TYPES,
+              (typeof MOVEMENT_TYPES)[keyof typeof MOVEMENT_TYPES],
+            ][]
+          ).map(([value, t]) => {
+            const Icon = t.icon;
+            return (
+              <label
+                key={value}
+                className={cn(
+                  "flex cursor-pointer flex-col items-center gap-1 rounded-lg border px-2 py-3 text-center transition-colors",
+                  type === value ? t.on : "border-slate-200 text-slate-600 hover:border-slate-300",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="type"
+                  value={value}
+                  checked={type === value}
+                  onChange={() => setType(value)}
+                  className="sr-only"
+                />
+                <Icon className="size-5" aria-hidden />
+                <span className="text-sm font-medium">{t.label}</span>
+                <span className="text-[11px] opacity-75">{t.help}</span>
+              </label>
+            );
+          })}
+        </div>
+        {e.type ? <p className="mt-1 text-sm text-rose-600">{e.type}</p> : null}
+      </fieldset>
       <Field
         id="productId"
         label="Product"
@@ -174,8 +219,8 @@ export function MovementForm({
           placeholder="e.g. Supplier invoice #123"
         />
       </Field>
-      <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Record"}
+      <Button type="submit" disabled={pending} className="w-full">
+        {pending ? "Saving…" : "Record stock change"}
       </Button>
     </form>
   );
@@ -190,7 +235,7 @@ export function CreateCashierForm({ disabledReason }: { disabledReason?: string 
     <form action={formAction} className="space-y-4" noValidate>
       <Messages state={state} />
       {disabledReason ? <Alert tone="warning">{disabledReason}</Alert> : null}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4">
         <Field id="fullName" label="Full name" error={e.fullName}>
           <Input {...fieldAria("fullName", e.fullName)} defaultValue={v.fullName} />
         </Field>
@@ -230,7 +275,7 @@ export function CreateCashierForm({ disabledReason }: { disabledReason?: string 
           />
         </Field>
       </div>
-      <Button type="submit" disabled={pending || Boolean(disabledReason)}>
+      <Button type="submit" className="w-full" disabled={pending || Boolean(disabledReason)}>
         {pending ? "Adding…" : "Add cashier"}
       </Button>
     </form>
@@ -265,15 +310,13 @@ export function EditCashierForm({
           />
         </Field>
       </div>
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          name="isActive"
-          defaultChecked={cashier.isActive}
-          className="size-4 rounded border-slate-300"
-        />
-        Active (untick to block this cashier from signing in)
-      </label>
+      <Switch
+        name="isActive"
+        defaultChecked={cashier.isActive}
+        label="Active"
+        description="Switch off to block this cashier from signing in. Their sales are kept."
+        className="rounded-lg border border-slate-200 p-3"
+      />
       <Button type="submit" disabled={pending}>
         {pending ? "Saving…" : "Save"}
       </Button>
@@ -323,7 +366,7 @@ export function CustomerForm({
     <form action={formAction} className="space-y-4" noValidate>
       {customer ? <input type="hidden" name="customerId" value={customer.id} /> : null}
       <Messages state={state} />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className={customer ? "grid gap-4 sm:grid-cols-3" : "grid gap-4"}>
         <Field id="name" label="Name" error={e.name}>
           <Input {...fieldAria("name", e.name)} defaultValue={v.name ?? customer?.name} />
         </Field>
@@ -355,46 +398,61 @@ export function CustomerForm({
 // ---------------------------------------------------------------------------
 // Sales
 // ---------------------------------------------------------------------------
-export function VoidSaleForm({ saleId }: { saleId: string }) {
+export function VoidSaleForm({ saleId, receiptNumber }: { saleId: string; receiptNumber: string }) {
   const { state, formAction, pending, e } = useFormAction(voidSaleAction);
-  const [confirming, setConfirming] = useState(false);
-  if (state.ok) return <Alert tone="info">{state.message}</Alert>;
+  const [open, setOpen] = useState(false);
+  // Re-open the modal when the server returns a validation error.
+  const [seen, setSeen] = useState(state);
+  if (seen !== state) {
+    setSeen(state);
+    if (state.error || state.fieldErrors) setOpen(true);
+  }
+  useEffect(() => {
+    if (state.ok && state.message) toast.success(state.message);
+  }, [state]);
+  if (state.ok) return <Alert tone="success">{state.message}</Alert>;
 
   return (
-    <form action={formAction} className="space-y-3" noValidate>
-      <input type="hidden" name="saleId" value={saleId} />
-      {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+    <>
       <p className="text-sm text-slate-600">
         Voiding cancels the sale: it is removed from revenue and reports, and its items go back into
         stock. The receipt stays in the history, marked as voided.
       </p>
-      <Field id="reason" label="Reason" error={e.reason}>
-        <Input {...fieldAria("reason", e.reason)} placeholder="e.g. Customer returned the items" />
-      </Field>
-      {confirming ? (
-        <div className="flex gap-2">
-          <Button
-            type="submit"
-            disabled={pending}
-            className="bg-red-600 hover:bg-red-700 focus-visible:outline-red-600"
+      <Button variant="danger-outline" className="mt-3" onClick={() => setOpen(true)}>
+        <Ban className="size-4" aria-hidden /> Void sale…
+      </Button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        tone="danger"
+        title={`Void receipt ${receiptNumber}?`}
+        description="The sale is removed from revenue and reports, and its items go back into stock. This cannot be undone."
+      >
+        <form action={formAction} className="space-y-4" noValidate>
+          <input type="hidden" name="saleId" value={saleId} />
+          {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+          <Field
+            id="reason"
+            label="Reason"
+            error={e.reason}
+            hint="Recorded with the sale and in the activity log"
           >
-            {pending ? "Voiding…" : "Yes, void this sale"}
-          </Button>
-          <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
-            Cancel
-          </Button>
-        </div>
-      ) : (
-        <Button
-          type="button"
-          variant="secondary"
-          className="text-red-700"
-          onClick={() => setConfirming(true)}
-        >
-          Void sale…
-        </Button>
-      )}
-    </form>
+            <Input
+              {...fieldAria("reason", e.reason)}
+              placeholder="e.g. Customer returned the items"
+            />
+          </Field>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="danger" disabled={pending}>
+              {pending ? "Voiding…" : "Void sale"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </>
   );
 }
 
@@ -409,7 +467,6 @@ export function SettingsForm({
     email: string | null;
     phone: string | null;
     address: string | null;
-    currency: string;
     taxRate: number;
     receiptFooter: string | null;
     allowNegativeStock: boolean;
@@ -440,12 +497,14 @@ export function SettingsForm({
             defaultValue={v.address ?? shop.address ?? ""}
           />
         </Field>
-        <Field id="currency" label="Currency" error={e.currency} hint="3-letter code, e.g. USD">
+        <Field id="currency" label="Currency" hint="The same for every shop on the platform">
+          {/* Display only: no name, so it is never submitted. */}
           <Input
-            {...fieldAria("currency", e.currency)}
-            maxLength={3}
-            className="uppercase"
-            defaultValue={v.currency ?? shop.currency}
+            id="currency"
+            aria-describedby="currency-hint"
+            value={`${CURRENCY_NAME} (${CURRENCY_SYMBOL}, ${CURRENCY})`}
+            readOnly
+            className="bg-slate-50 text-slate-600"
           />
         </Field>
         <Field
@@ -478,20 +537,13 @@ export function SettingsForm({
           </Field>
         </div>
       </div>
-      <label className="flex items-start gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          name="allowNegativeStock"
-          defaultChecked={shop.allowNegativeStock}
-          className="mt-0.5 size-4 rounded border-slate-300"
-        />
-        <span>
-          Allow selling when the system shows no stock
-          <span className="block text-xs text-slate-500">
-            Useful if stock counts are not always up to date. Stock can then go below zero.
-          </span>
-        </span>
-      </label>
+      <Switch
+        name="allowNegativeStock"
+        defaultChecked={shop.allowNegativeStock}
+        label="Allow selling when the system shows no stock"
+        description="Useful if stock counts are not always up to date. Stock can then go below zero."
+        className="rounded-lg border border-slate-200 p-4"
+      />
       <Button type="submit" disabled={pending}>
         {pending ? "Saving…" : "Save settings"}
       </Button>

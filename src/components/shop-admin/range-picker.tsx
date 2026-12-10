@@ -19,24 +19,28 @@ export function RangePicker({
     `${basePath}?${new URLSearchParams({ ...extra, range: preset })}`;
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Date range">
+      <div
+        className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1"
+        role="group"
+        aria-label="Date range"
+      >
         {Object.entries(RANGE_PRESETS).map(([key, label]) => (
           <Link
             key={key}
             href={href(key)}
             aria-current={range.preset === key ? "true" : undefined}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm font-medium",
+              "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
               range.preset === key
-                ? "bg-slate-900 text-white"
-                : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50",
+                ? "text-brand-700 bg-white shadow-sm"
+                : "text-slate-600 hover:text-slate-900",
             )}
           >
             {label}
           </Link>
         ))}
       </div>
-      <form action={basePath} className="flex items-end gap-2">
+      <form action={basePath} className="flex flex-wrap items-end gap-2">
         {Object.entries(extra).map(([k, v]) => (
           <input key={k} type="hidden" name={k} value={v} />
         ))}

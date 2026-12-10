@@ -310,14 +310,13 @@ describe("customers and settings", () => {
       email: null,
       phone: null,
       address: null,
-      currency: "EUR",
       taxRate: 7,
       receiptFooter: "Bye!",
       allowNegativeStock: true,
     });
     expect(await shop.getShop(GV)).toMatchObject({
       name: "Green Valley Market",
-      currency: "EUR",
+      currency: "PKR",
       tax_rate: 7,
     });
     // Platform-controlled fields are untouched.

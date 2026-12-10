@@ -109,6 +109,27 @@ await test("receipt numbers are sequential per shop", async () => {
   assertEqual(rows[0].r, "GV-000001,GV-000002,GV-000003,GV-000004,GV-000005,GV-000006", "receipts");
 });
 
+await test("every shop uses PKR; new shops default to it and nothing else is accepted", async () => {
+  assertEqual(
+    await count(db, "select id from public.shops where currency <> 'PKR'"),
+    0,
+    "shops not in PKR",
+  );
+  await db.transaction(async (tx) => {
+    await expectError(
+      tx,
+      "update public.shops set currency = 'USD' where id = $1",
+      [SHOP.gv],
+      /shops_currency_is_pkr/,
+    );
+    const { rows } = await tx.query(
+      "insert into public.shops (name, slug) values ('Default Shop', 'default-shop') returning currency",
+    );
+    assertEqual(rows[0].currency, "PKR", "default currency");
+    await tx.rollback();
+  });
+});
+
 // ---------------------------------------------------------------------------
 console.log("\nSigned-out visitors (anon)");
 // ---------------------------------------------------------------------------
@@ -332,11 +353,11 @@ await test("cashier without an open shift cannot sell", async () => {
 
 await test("discount above the cashier's limit is rejected", async () => {
   await asUser(db, U.gvCashier2, async (tx) => {
-    // Priya's limit is 5%. Milk 1.10 → 0.50 discount is ~45%.
+    // Priya's limit is 5%. Milk Rs 280 → Rs 130 discount is ~46%.
     await expectError(
       tx,
-      "select public.create_sale($1::jsonb, 'cash', 100)",
-      [JSON.stringify([{ product_id: P.milk, quantity: 1, discount_amount: 0.5 }])],
+      "select public.create_sale($1::jsonb, 'cash', 1000)",
+      [JSON.stringify([{ product_id: P.milk, quantity: 1, discount_amount: 130 }])],
       /exceeds your limit/,
     );
   });
@@ -372,14 +393,14 @@ await test("a valid sale uses database prices, deducts stock and hides cost from
     // Note: "select * from fn()" — NOT "select (fn()).*", which would run the
     // function once per output column.
     const { rows } = await tx.query(
-      "select * from public.create_sale($1::jsonb, 'cash', 10)",
+      "select * from public.create_sale($1::jsonb, 'cash', 500)",
       [JSON.stringify([{ product_id: P.bananas, quantity: 2, unit_price: 0.01 }])], // unit_price is ignored
     );
     const sale = rows[0];
-    assertEqual(sale.subtotal, "2.40", "subtotal (2 × 1.20)");
-    assertEqual(sale.tax_total, "0.12", "tax (5%)");
-    assertEqual(sale.total, "2.52", "total");
-    assertEqual(sale.change_due, "7.48", "change");
+    assertEqual(sale.subtotal, "400.00", "subtotal (2 × 200.00)");
+    assertEqual(sale.tax_total, "20.00", "tax (5%)");
+    assertEqual(sale.total, "420.00", "total");
+    assertEqual(sale.change_due, "80.00", "change");
     const after = (
       await tx.query("select stock_quantity from public.products where id = $1", [P.bananas])
     ).rows[0];
@@ -517,7 +538,7 @@ await test("super admin gets per-shop aggregates from get_platform_stats()", asy
     assertEqual(rows.length, 3, "rows");
     const gv = rows.find((r) => r.shop_id === SHOP.gv);
     assertEqual(Number(gv.sales_count_30d), 5, "GV completed sales");
-    assertEqual(gv.revenue_30d, "38.03", "GV revenue");
+    assertEqual(gv.revenue_30d, "5307.75", "GV revenue");
   });
 });
 

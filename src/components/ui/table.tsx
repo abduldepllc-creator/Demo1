@@ -4,7 +4,9 @@ import { cn } from "@/lib/utils/cn";
 /** Horizontally scrollable table wrapper, so wide tables work on small screens. */
 export function Table({ className, ...props }: ComponentProps<"table">) {
   return (
-    <div className="overflow-x-auto">
+    // relative: absolutely positioned children (e.g. sr-only header labels) are
+    // then clipped by this scroll box instead of widening the whole page.
+    <div className="relative max-w-full overflow-x-auto">
       <table className={cn("w-full text-left text-sm", className)} {...props} />
     </div>
   );

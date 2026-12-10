@@ -1,3 +1,4 @@
+import { ChevronRight, Search, UserPlus, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -5,20 +6,23 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PageSkeleton } from "@/components/shared/placeholder-page";
 import { CustomerForm } from "@/components/shop-admin/forms";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { EmptyRow, Table, TBody, TD, TH, THead } from "@/components/ui/table";
 import { requireShopRole } from "@/lib/auth/dal";
 import { formatMoney } from "@/lib/utils/format";
-import { getShop, listCustomers } from "@/services/shop";
+import { listCustomers } from "@/services/shop";
 
 export const metadata: Metadata = { title: "Customers · Multi-Tenant POS" };
 
 export default function CustomersPage({ searchParams }: PageProps<"/shop/customers">) {
   return (
     <>
-      <PageHeader title="Customers" description="Regular customers, with what they have spent." />
+      <PageHeader
+        eyebrow="Sales"
+        title="Customers"
+        description="Regular customers, with what they have spent."
+      />
       <Suspense fallback={<PageSkeleton />}>
         <Customers searchParams={searchParams} />
       </Suspense>
@@ -30,73 +34,87 @@ async function Customers({ searchParams }: Pick<PageProps<"/shop/customers">, "s
   const user = await requireShopRole(["shop_admin"]);
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : "";
-  const [shop, customers] = await Promise.all([
-    getShop(user.shop.id),
-    listCustomers(user.shop.id, q),
-  ]);
+  const customers = await listCustomers(user.shop.id, q);
 
   return (
     <div className="space-y-6">
       {params.deleted ? (
-        <Alert tone="info">Customer deleted. Their past sales are kept.</Alert>
+        <Alert tone="success">Customer deleted. Their past sales are kept.</Alert>
       ) : null}
 
-      <form className="flex items-end gap-3" action="/shop/customers">
-        <div className="w-72">
-          <label htmlFor="q" className="mb-1.5 block text-sm font-medium text-slate-700">
-            Search
-          </label>
-          <Input id="q" name="q" defaultValue={q} placeholder="Name, phone or email" />
-        </div>
-        <Button type="submit" variant="secondary">
-          Search
-        </Button>
-      </form>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <form
+            action="/shop/customers"
+            role="search"
+            className="border-b border-slate-100 px-4 py-3"
+          >
+            <div className="relative sm:max-w-sm">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
+                aria-hidden
+              />
+              <Input
+                name="q"
+                defaultValue={q}
+                placeholder="Search name, phone or email…"
+                aria-label="Search customers"
+                className="pl-9"
+              />
+            </div>
+          </form>
+          {customers.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+              <span className="rounded-full bg-slate-100 p-3 text-slate-400">
+                <UserRound className="size-5" aria-hidden />
+              </span>
+              <p className="text-sm text-slate-500">
+                {q ? "No customers match your search." : "No customers yet."}
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {customers.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/shop/customers/${c.id}`}
+                    className="group flex items-center gap-3 px-5 py-3 hover:bg-slate-50"
+                  >
+                    <Avatar name={c.name} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <p className="group-hover:text-brand-700 truncate text-sm font-medium text-slate-900">
+                        {c.name}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        {[c.phone, c.email].filter(Boolean).join(" · ") || "No contact details"}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-semibold text-slate-900 tabular-nums">
+                        {formatMoney(c.totalSpent)}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {c.salesCount} purchase{c.salesCount === 1 ? "" : "s"}
+                      </p>
+                    </div>
+                    <ChevronRight
+                      className="size-4 text-slate-300 group-hover:text-slate-500"
+                      aria-hidden
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
 
-      <Card>
-        <Table>
-          <THead>
-            <tr>
-              <TH>Name</TH>
-              <TH>Phone</TH>
-              <TH>Email</TH>
-              <TH className="text-right">Purchases</TH>
-              <TH className="text-right">Total spent</TH>
-            </tr>
-          </THead>
-          <TBody>
-            {customers.length === 0 ? (
-              <EmptyRow colSpan={5}>No customers found.</EmptyRow>
-            ) : (
-              customers.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50">
-                  <TD>
-                    <Link
-                      href={`/shop/customers/${c.id}`}
-                      className="font-medium text-slate-900 hover:underline"
-                    >
-                      {c.name}
-                    </Link>
-                  </TD>
-                  <TD>{c.phone ?? "—"}</TD>
-                  <TD>{c.email ?? "—"}</TD>
-                  <TD className="text-right">{c.salesCount}</TD>
-                  <TD className="text-right font-medium">
-                    {formatMoney(c.totalSpent, shop.currency)}
-                  </TD>
-                </tr>
-              ))
-            )}
-          </TBody>
-        </Table>
-      </Card>
-
-      <Card className="max-w-3xl">
-        <CardHeader title="Add a customer" />
-        <CardBody>
-          <CustomerForm />
-        </CardBody>
-      </Card>
+        <Card className="lg:self-start">
+          <CardHeader title="Add a customer" icon={UserPlus} />
+          <CardBody>
+            <CustomerForm />
+          </CardBody>
+        </Card>
+      </div>
     </div>
   );
 }

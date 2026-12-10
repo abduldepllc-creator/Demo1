@@ -16,6 +16,7 @@ import {
   type ShopDetail,
   type ShopStats,
 } from "./types";
+import { CURRENCY } from "@/lib/utils/format";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -37,7 +38,6 @@ function statsFor(shop: Shop, now: number): ShopStats {
     name: shop.name,
     slug: shop.slug,
     status: shop.status,
-    currency: shop.currency,
     createdAt: shop.created_at,
     planName: plan?.name ?? null,
     subscriptionStatus: subscription?.status ?? null,
@@ -158,7 +158,7 @@ export async function createShop(
     email: input.email,
     phone: input.phone,
     address: input.address,
-    currency: input.currency,
+    currency: CURRENCY, // one platform currency
     tax_rate: input.taxRate,
     receipt_prefix: input.receiptPrefix,
     receipt_footer: null,

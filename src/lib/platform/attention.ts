@@ -43,13 +43,7 @@ export function shopsNeedingAttention(
     .filter((item) => item.reasons.length > 0);
 }
 
-/** Revenue totals grouped by currency (shops can use different currencies). */
-export function revenueByCurrency(shops: ShopStats[]): { currency: string; amount: number }[] {
-  const totals = new Map<string, number>();
-  for (const shop of shops) {
-    totals.set(shop.currency, (totals.get(shop.currency) ?? 0) + shop.revenue30d);
-  }
-  return [...totals.entries()]
-    .map(([currency, amount]) => ({ currency, amount: Math.round(amount * 100) / 100 }))
-    .sort((a, b) => b.amount - a.amount);
+/** 30-day revenue of all shops (one platform currency, PKR), rounded to paisa. */
+export function totalRevenue(shops: ShopStats[]): number {
+  return Math.round(shops.reduce((sum, shop) => sum + shop.revenue30d, 0) * 100) / 100;
 }

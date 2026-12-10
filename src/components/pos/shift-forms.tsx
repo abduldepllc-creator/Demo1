@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, fieldAria } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { FormState } from "@/lib/forms";
+import { formatMoney } from "@/lib/utils/format";
 
 export function OpenShiftForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(openShiftAction, {});
@@ -38,16 +39,10 @@ export function OpenShiftForm() {
   );
 }
 
-export function CloseShiftForm({
-  expectedCash,
-  currency,
-}: {
-  expectedCash: number;
-  currency: string;
-}) {
+export function CloseShiftForm({ expectedCash }: { expectedCash: number }) {
   const [state, action, pending] = useActionState<FormState, FormData>(closeShiftAction, {});
   const e = state.fieldErrors ?? {};
-  const money = new Intl.NumberFormat("en-US", { style: "currency", currency }).format;
+  const money = formatMoney;
 
   if (state.ok) return <Alert tone="info">{state.message}</Alert>;
 

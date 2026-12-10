@@ -29,10 +29,8 @@ const PAYMENT: Record<string, string> = {
 
 async function Receipts() {
   const user = await requireShopRole(["cashier", "shop_admin"]);
-  const [context, receipts] = await Promise.all([
-    getPosContext(user),
-    listRecentReceipts(user, 50),
-  ]);
+  // getPosContext also checks the cashier is still active.
+  const [, receipts] = await Promise.all([getPosContext(user), listRecentReceipts(user, 50)]);
 
   return (
     <>
@@ -81,9 +79,7 @@ async function Receipts() {
                   {user.role === "shop_admin" ? <TD>{r.cashierName ?? "—"}</TD> : null}
                   <TD className="text-right">{r.itemCount}</TD>
                   <TD>{PAYMENT[r.payment_method]}</TD>
-                  <TD className="text-right font-medium">
-                    {formatMoney(r.total, context.shop.currency)}
-                  </TD>
+                  <TD className="text-right font-medium">{formatMoney(r.total)}</TD>
                 </tr>
               ))
             )}

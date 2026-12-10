@@ -1,15 +1,26 @@
+import {
+  ArrowRight,
+  Banknote,
+  CheckCircle2,
+  MonitorSmartphone,
+  PackagePlus,
+  PiggyBank,
+  ReceiptText,
+  ShoppingBasket,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { PageHeader } from "@/components/shared/page-header";
+import { Suspense, type ReactNode } from "react";
 import { PageSkeleton } from "@/components/shared/placeholder-page";
 import { DayBars } from "@/components/shop-admin/day-bars";
-import { SaleStatusBadge, StockBadge } from "@/components/shop-admin/badges";
-import { linkButtonClass } from "@/components/ui/button";
+import { PaymentBadge, SaleStatusBadge } from "@/components/shop-admin/badges";
+import { Avatar } from "@/components/ui/avatar";
 import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
-import { EmptyRow, Table, TBody, TD, TH, THead } from "@/components/ui/table";
 import { requireShopRole } from "@/lib/auth/dal";
 import { byDay, resolveRange, summarize } from "@/lib/shop/reports";
+import { cn } from "@/lib/utils/cn";
 import { formatDateTime, formatMoney } from "@/lib/utils/format";
 import { getShop, listProducts, listReportSales, listSales } from "@/services/shop";
 
@@ -23,11 +34,33 @@ export default function ShopDashboardPage() {
   );
 }
 
-function change(today: number, yesterday: number): string {
+/** "▲ 12% vs yesterday" in green, "▼ 5%" in red. */
+function Trend({ today, yesterday }: { today: number; yesterday: number }): ReactNode {
   if (yesterday === 0) return today > 0 ? "No sales yesterday" : "Same as yesterday";
   const pct = ((today - yesterday) / yesterday) * 100;
-  return `${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct).toFixed(0)}% vs yesterday`;
+  const up = pct >= 0;
+  const Icon = up ? TrendingUp : TrendingDown;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 font-medium",
+        up ? "text-emerald-600" : "text-rose-600",
+      )}
+    >
+      <Icon className="size-3.5" aria-hidden />
+      {Math.abs(pct).toFixed(0)}% <span className="font-normal text-slate-500">vs yesterday</span>
+    </span>
+  );
 }
+
+const linkTo = (href: string, text: string) => (
+  <Link
+    href={href}
+    className="text-brand-600 hover:text-brand-700 inline-flex items-center gap-1 text-sm font-medium"
+  >
+    {text} <ArrowRight className="size-3.5" aria-hidden />
+  </Link>
+);
 
 async function ShopDashboard() {
   const user = await requireShopRole(["shop_admin"]);
@@ -50,57 +83,86 @@ async function ShopDashboard() {
     });
   const t = summarize(inRange(today));
   const y = summarize(inRange(yesterday));
-  const money = (n: number) => formatMoney(n, shop.currency);
+  const money = (n: number) => formatMoney(n);
 
   return (
-    <>
-      <PageHeader
-        title={`Good to see you, ${user.fullName.split(" ")[0] || "there"}`}
-        description={`${shop.name} · today at a glance`}
-        actions={
-          <>
-            <Link href="/shop/products/new" className={linkButtonClass.secondary}>
-              Add product
+    <div className="space-y-6">
+      {/* Welcome banner */}
+      <section className="from-brand-600 via-brand-700 to-brand-900 shadow-brand-900/20 relative overflow-hidden rounded-2xl bg-linear-to-br px-6 py-7 text-white shadow-lg sm:px-8">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-white/10 blur-2xl"
+        />
+        <div className="relative flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="text-brand-100 text-sm font-medium">{shop.name}</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+              Good to see you, {user.fullName.split(" ")[0] || "there"}
+            </h1>
+            <p className="text-brand-100/90 mt-2 max-w-xl text-sm">
+              Today: {t.salesCount} sale{t.salesCount === 1 ? "" : "s"} · {money(t.netSales)} net
+              {lowStock.length
+                ? ` · ${lowStock.length} product${lowStock.length === 1 ? "" : "s"} low on stock`
+                : " · stock looks healthy"}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/shop/products/new"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-white/10 px-4 text-sm font-medium text-white ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-white/20"
+            >
+              <PackagePlus className="size-4" aria-hidden /> Add product
             </Link>
-            <Link href="/pos/checkout" className={linkButtonClass.primary}>
-              Open POS
+            <Link
+              href="/pos/checkout"
+              className="text-brand-700 hover:bg-brand-50 inline-flex h-10 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold shadow-sm transition-colors"
+            >
+              <MonitorSmartphone className="size-4" aria-hidden /> Open POS
             </Link>
-          </>
-        }
-      />
+          </div>
+        </div>
+      </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Net sales today"
           value={money(t.netSales)}
-          hint={change(t.netSales, y.netSales)}
+          icon={Banknote}
+          tone="brand"
+          hint={<Trend today={t.netSales} yesterday={y.netSales} />}
         />
         <StatCard
           label="Gross profit today"
           value={money(t.profit)}
+          icon={PiggyBank}
+          tone="success"
           hint={t.margin === null ? "No sales yet" : `${(t.margin * 100).toFixed(1)}% margin`}
         />
-        <StatCard label="Sales today" value={t.salesCount} hint={`${t.itemsSold} items sold`} />
+        <StatCard
+          label="Sales today"
+          value={t.salesCount}
+          icon={ReceiptText}
+          tone="info"
+          hint={`${t.itemsSold} items sold`}
+        />
         <StatCard
           label="Average sale"
           value={money(t.averageSale)}
+          icon={ShoppingBasket}
+          tone="warning"
           hint={t.voidedCount ? `${t.voidedCount} voided today` : "Before tax"}
         />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-5">
+      <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader
             title="Last 7 days"
             description="Net sales per day (after discounts, before tax)"
-            action={
-              <Link href="/shop/reports" className="text-sm text-slate-600 hover:underline">
-                Full report
-              </Link>
-            }
+            action={linkTo("/shop/reports", "Full report")}
           />
           <CardBody>
-            <DayBars days={byDay(weekSales, week.from, week.to)} currency={shop.currency} />
+            <DayBars days={byDay(weekSales, week.from, week.to)} />
           </CardBody>
         </Card>
 
@@ -108,84 +170,105 @@ async function ShopDashboard() {
           <CardHeader
             title="Low stock"
             description={
-              lowStock.length ? `${lowStock.length} product(s) need restocking` : undefined
+              lowStock.length ? `${lowStock.length} product(s) need restocking` : "Stock levels"
             }
-            action={
-              <Link href="/shop/inventory" className="text-sm text-slate-600 hover:underline">
-                Inventory
-              </Link>
-            }
+            action={linkTo("/shop/inventory", "Inventory")}
           />
-          <CardBody className="space-y-2">
-            {lowStock.length === 0 ? (
+          {lowStock.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
+              <span className="rounded-full bg-emerald-50 p-3 text-emerald-600">
+                <CheckCircle2 className="size-5" aria-hidden />
+              </span>
               <p className="text-sm text-slate-500">All products are above their alert level.</p>
-            ) : (
-              lowStock.slice(0, 8).map((p) => (
-                <div key={p.id} className="flex items-center justify-between gap-2 text-sm">
-                  <Link
-                    href={`/shop/products/${p.id}`}
-                    className="truncate text-slate-900 hover:underline"
-                  >
-                    {p.name}
-                  </Link>
-                  <StockBadge
-                    trackStock={p.track_stock}
-                    stock={p.stock_quantity}
-                    threshold={p.low_stock_threshold}
-                    unit={p.unit}
-                  />
-                </div>
-              ))
-            )}
-          </CardBody>
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {lowStock.slice(0, 6).map((p) => {
+                const pct =
+                  p.low_stock_threshold > 0
+                    ? Math.min((Math.max(p.stock_quantity, 0) / p.low_stock_threshold) * 100, 100)
+                    : 0;
+                return (
+                  <li key={p.id}>
+                    <Link
+                      href={`/shop/products/${p.id}`}
+                      className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50"
+                    >
+                      <Avatar name={p.name} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-sm font-medium text-slate-800">
+                            {p.name}
+                          </span>
+                          <span
+                            className={cn(
+                              "text-xs font-semibold whitespace-nowrap",
+                              p.stock_quantity <= 0 ? "text-rose-600" : "text-amber-700",
+                            )}
+                          >
+                            {p.stock_quantity <= 0
+                              ? "Out of stock"
+                              : `${p.stock_quantity} ${p.unit} left`}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-1.5 rounded-full bg-slate-100" aria-hidden>
+                          <div
+                            className={cn(
+                              "h-1.5 rounded-full",
+                              p.stock_quantity <= 0 ? "bg-rose-500" : "bg-amber-400",
+                            )}
+                            style={{ width: `${Math.max(pct, p.stock_quantity > 0 ? 4 : 0)}%` }}
+                          />
+                        </div>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
       </div>
 
-      <Card className="mt-6">
-        <CardHeader
-          title="Latest sales"
-          action={
-            <Link href="/shop/sales" className="text-sm text-slate-600 hover:underline">
-              All sales
-            </Link>
-          }
-        />
-        <Table>
-          <THead>
-            <tr>
-              <TH>Receipt</TH>
-              <TH>Time</TH>
-              <TH>Cashier</TH>
-              <TH>Status</TH>
-              <TH className="text-right">Total</TH>
-            </tr>
-          </THead>
-          <TBody>
-            {recent.rows.length === 0 ? (
-              <EmptyRow colSpan={5}>No sales yet.</EmptyRow>
-            ) : (
-              recent.rows.map((s) => (
-                <tr key={s.id} className="hover:bg-slate-50">
-                  <TD>
-                    <Link
-                      href={`/shop/sales/${s.id}`}
-                      className="font-medium text-slate-900 hover:underline"
-                    >
+      <Card>
+        <CardHeader title="Latest sales" action={linkTo("/shop/sales", "All sales")} />
+        {recent.rows.length === 0 ? (
+          <p className="px-5 py-10 text-center text-sm text-slate-500">No sales yet.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {recent.rows.map((s) => (
+              <li key={s.id}>
+                <Link
+                  href={`/shop/sales/${s.id}`}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 hover:bg-slate-50"
+                >
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                    <ReceiptText className="size-4" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-slate-900">
                       {s.receipt_number}
-                    </Link>
-                  </TD>
-                  <TD className="text-slate-500">{formatDateTime(s.created_at)}</TD>
-                  <TD>{s.cashierName ?? "—"}</TD>
-                  <TD>
-                    <SaleStatusBadge status={s.status} />
-                  </TD>
-                  <TD className="text-right font-medium">{money(s.total)}</TD>
-                </tr>
-              ))
-            )}
-          </TBody>
-        </Table>
+                    </span>
+                    <span className="block text-xs text-slate-500">
+                      {formatDateTime(s.created_at)} · {s.cashierName ?? "—"}
+                    </span>
+                  </span>
+                  <PaymentBadge method={s.payment_method} />
+                  <SaleStatusBadge status={s.status} />
+                  <span
+                    className={cn(
+                      "w-24 text-right text-sm font-semibold tabular-nums",
+                      s.status === "voided" ? "text-slate-400 line-through" : "text-slate-900",
+                    )}
+                  >
+                    {money(s.total)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
-    </>
+    </div>
   );
 }

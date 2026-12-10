@@ -75,7 +75,6 @@ async function CheckoutScreen() {
         products={products}
         categories={categories}
         customers={customers}
-        currency={context.shop.currency}
         maxDiscountPercent={context.maxDiscountPercent}
         allowNegativeStock={context.shop.allowNegativeStock}
         canSell={!needsShift}

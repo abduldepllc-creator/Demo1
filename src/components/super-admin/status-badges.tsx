@@ -3,9 +3,13 @@ import type { ShopStatus, SubscriptionStatus } from "@/types/models";
 
 export function ShopStatusBadge({ status }: { status: ShopStatus }) {
   return status === "active" ? (
-    <Badge tone="success">Active</Badge>
+    <Badge tone="success" dot>
+      Active
+    </Badge>
   ) : (
-    <Badge tone="danger">Suspended</Badge>
+    <Badge tone="danger" dot>
+      Suspended
+    </Badge>
   );
 }
 

@@ -725,7 +725,6 @@ export async function updateShopSettings(shopId: string, input: ShopSettingsInpu
       email: input.email,
       phone: input.phone,
       address: input.address,
-      currency: input.currency,
       tax_rate: input.taxRate,
       receipt_footer: input.receiptFooter,
       allow_negative_stock: input.allowNegativeStock,

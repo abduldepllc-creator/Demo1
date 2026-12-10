@@ -188,7 +188,7 @@ describe("reports on the seeded shop", () => {
     const s = summarize(sales);
     // Same totals as get_platform_stats() / scripts/db/check.mjs
     expect(s.salesCount).toBe(5);
-    expect(s.totalCollected).toBe(38.03);
+    expect(s.totalCollected).toBe(5307.75);
     expect(s.voidedCount).toBe(1);
     expect(s.profit).toBeGreaterThan(0);
     expect(s.profit).toBeLessThan(s.netSales);

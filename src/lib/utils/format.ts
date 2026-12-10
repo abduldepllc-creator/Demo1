@@ -1,11 +1,25 @@
 const LOCALE = "en-US";
 
-export function formatMoney(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat(LOCALE, { style: "currency", currency }).format(amount);
-  } catch {
-    return `${amount.toFixed(2)} ${currency}`; // unknown currency code
-  }
+/** The one currency the whole platform uses: Pakistani rupees. */
+export const CURRENCY = "PKR";
+export const CURRENCY_SYMBOL = "Rs";
+export const CURRENCY_NAME = "Pakistani rupee";
+
+const AMOUNT = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * 1234.5 → "Rs 1,234.50", -1 → "-Rs 1.00".
+ * Built by hand (not Intl's currency style) so the server and every browser
+ * print exactly the same text, whatever their locale data.
+ */
+export function formatMoney(amount: number): string {
+  const text = AMOUNT.format(Math.abs(amount));
+  return amount < 0 && text !== "0.00"
+    ? `-${CURRENCY_SYMBOL} ${text}`
+    : `${CURRENCY_SYMBOL} ${text}`;
 }
 
 export function formatNumber(value: number): string {

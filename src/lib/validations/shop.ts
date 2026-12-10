@@ -157,11 +157,6 @@ export const shopSettingsSchema = z.object({
     .pipe(z.email("Enter a valid email address").nullable()),
   phone: optionalText(40),
   address: optionalText(300),
-  currency: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{3}$/, "Use a 3-letter currency code, e.g. USD"),
   taxRate: z.coerce.number().min(0, "0–100").max(100, "0–100"),
   receiptFooter: optionalText(300),
   allowNegativeStock: checkbox,

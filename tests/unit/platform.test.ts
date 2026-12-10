@@ -3,7 +3,7 @@ import { verifyMockCredentials } from "@/lib/auth/mock-users";
 import { getAccessProblem } from "@/lib/auth/types";
 import { DEMO_PASSWORD, MOCK_GENERATED_AT } from "@/lib/mock";
 import { getMockStore, resetMockStore } from "@/lib/mock/store";
-import { revenueByCurrency, shopsNeedingAttention } from "@/lib/platform/attention";
+import { shopsNeedingAttention, totalRevenue } from "@/lib/platform/attention";
 import { createShopSchema, slugify, updateSubscriptionSchema } from "@/lib/validations/platform";
 import * as platform from "@/services/platform/mock";
 import { PlatformError, type ShopStats } from "@/services/platform/types";
@@ -19,7 +19,7 @@ const validShop = {
   email: "",
   phone: "",
   address: "",
-  currency: "usd",
+  currency: "usd", // ignored: the platform always uses PKR
   taxRate: "7.5",
   receiptPrefix: "cc",
   planId: STARTER,
@@ -39,7 +39,7 @@ describe("validation", () => {
 
   it("createShopSchema normalises input", () => {
     const parsed = createShopSchema.parse(validShop);
-    expect(parsed.currency).toBe("USD");
+    expect(parsed).not.toHaveProperty("currency");
     expect(parsed.receiptPrefix).toBe("CC");
     expect(parsed.taxRate).toBe(7.5);
     expect(parsed.ownerEmail).toBe("ali.khan@example.com");
@@ -87,7 +87,7 @@ describe("shop stats", () => {
     const gv = (await platform.listShopStats()).find((s) => s.shopId === GV)!;
     // Matches the database test in scripts/db/check.mjs.
     expect(gv.salesCount30d).toBe(5);
-    expect(gv.revenue30d).toBe(38.03);
+    expect(gv.revenue30d).toBe(5307.75);
   });
 });
 
@@ -101,7 +101,7 @@ describe("mock timestamps stay current", () => {
 
     const gv = (await platform.listShopStats()).find((s) => s.shopId === GV)!;
     expect(gv.salesCount30d).toBe(5);
-    expect(gv.revenue30d).toBe(38.03);
+    expect(gv.revenue30d).toBe(5307.75);
     // City Mobile's trial still ends in the future.
     const cmh = (await platform.listShopStats()).find((s) => s.shopId === CMH)!;
     expect(Date.parse(cmh.periodEnd!)).toBeGreaterThan(Date.now());
@@ -115,6 +115,7 @@ describe("createShop", () => {
 
     const detail = await platform.getShopDetail(shopId);
     expect(detail?.shop.status).toBe("active");
+    expect(detail?.shop.currency).toBe("PKR"); // even though the form sent "usd"
     expect(detail?.subscription?.status).toBe("trialing");
     expect(detail?.staff).toEqual([
       {
@@ -246,7 +247,6 @@ describe("attention rules", () => {
     name: "X",
     slug: "x",
     status: "active",
-    currency: "USD",
     createdAt: "",
     planName: "Pro",
     subscriptionStatus: "active",
@@ -280,17 +280,15 @@ describe("attention rules", () => {
     expect(result.trial).toEqual(["Trial ends within 7 days"]);
   });
 
-  it("totals revenue per currency", () => {
+  it("totals revenue across all shops, rounded to paisa", () => {
     expect(
-      revenueByCurrency([
-        { ...base, currency: "USD", revenue30d: 10.1 },
-        { ...base, currency: "USD", revenue30d: 0.2 },
-        { ...base, currency: "EUR", revenue30d: 5 },
+      totalRevenue([
+        { ...base, revenue30d: 10.1 },
+        { ...base, revenue30d: 0.2 },
+        { ...base, revenue30d: 5 },
       ]),
-    ).toEqual([
-      { currency: "USD", amount: 10.3 },
-      { currency: "EUR", amount: 5 },
-    ]);
+    ).toBe(15.3);
+    expect(totalRevenue([])).toBe(0);
   });
 });
 

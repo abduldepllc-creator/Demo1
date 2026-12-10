@@ -5,6 +5,7 @@ import { requireShopRole } from "@/lib/auth/dal";
 import { UserError } from "@/lib/errors";
 import { fieldErrors, toFormError, type FormState } from "@/lib/forms";
 import { roundMoney } from "@/lib/pos/pricing";
+import { formatMoney } from "@/lib/utils/format";
 import { closeShiftSchema, openShiftSchema, saleRequestSchema } from "@/lib/validations/pos";
 import { logActivity } from "@/services/platform";
 import { closeShift, createSale, openShift } from "@/services/pos";
@@ -91,11 +92,11 @@ export async function closeShiftAction(_prev: FormState, formData: FormData): Pr
       difference === 0
         ? "The drawer balances exactly."
         : difference > 0
-          ? `The drawer is ${difference.toFixed(2)} over.`
-          : `The drawer is ${Math.abs(difference).toFixed(2)} short.`;
+          ? `The drawer is ${formatMoney(difference)} over.`
+          : `The drawer is ${formatMoney(Math.abs(difference))} short.`;
     return {
       ok: true,
-      message: `Shift closed. Expected ${expected.toFixed(2)}, counted ${counted.toFixed(2)}. ${verdict}`,
+      message: `Shift closed. Expected ${formatMoney(expected)}, counted ${formatMoney(counted)}. ${verdict}`,
     };
   } catch (error) {
     return toFormError(error);
