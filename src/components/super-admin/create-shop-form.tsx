@@ -202,7 +202,7 @@ export function CreateShopForm({ plans }: { plans: PlanOption[] }) {
                   ) : null}
                   <span className="block text-sm font-semibold text-slate-900">{p.name}</span>
                   <span className="mt-1 block text-xl font-semibold text-slate-900 tabular-nums">
-                    ${p.priceMonthly.toFixed(0)}
+                    {formatMoney(p.priceMonthly)}
                     <span className="text-xs font-normal text-slate-500">/month</span>
                   </span>
                 </label>

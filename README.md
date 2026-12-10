@@ -1323,3 +1323,14 @@ Each step is logged here when it is completed.
   `admin` 23/23, `pos` 17/17, `shop` 33/33 (production build); phone
   overflow check 0/81; screenshots checked; `typecheck`, `lint`,
   `format:check` and `build` pass.
+
+### Fix: plan prices on the new-shop form (2026-12-11)
+
+- The plan cards on **Super Admin → New shop** still showed `$2999`: the
+  price was written as a literal `$` in front of the number instead of using
+  `formatMoney()`. They now show `Rs 2,999.00`, `Rs 7,999.00` and
+  `Rs 14,999.00`, like the rest of the platform.
+- **Checked:** every page was loaded as each role (25 pages) and its HTML
+  searched for any `$` amount: none left. Cards fit at desktop, tablet and
+  phone widths; `npm test` 104/104; `typecheck`, `lint` and `format:check`
+  pass.
