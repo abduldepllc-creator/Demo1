@@ -439,9 +439,9 @@ export function Checkout({
         ref={cartRef}
         id="cart"
         aria-label="Cart"
-        className="flex scroll-mt-28 flex-col gap-3 lg:sticky lg:top-[4.5rem] lg:h-[calc(100vh-5.75rem)] lg:self-start lg:overflow-y-auto"
+        className="flex scroll-mt-28 flex-col gap-3 lg:sticky lg:top-18 lg:h-[calc(100vh-5.75rem)] lg:self-start lg:overflow-y-auto"
       >
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:min-h-[13rem] lg:flex-1">
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:min-h-52 lg:flex-1">
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
             <h2 className="flex items-center gap-2 font-semibold text-slate-900">
               <ShoppingCart className="text-brand-600 size-4.5" aria-hidden />
