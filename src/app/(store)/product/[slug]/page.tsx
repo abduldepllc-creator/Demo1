@@ -21,15 +21,15 @@ import {
   getStoreSettings,
 } from "@/lib/data/catalog";
 import { formatPrice } from "@/lib/utils";
+import { slugParams } from "@/lib/static-params";
 
 type Props = { params: Promise<{ slug: string }> };
 
 /** Built ahead of time. The rest are built on their first visit and then kept. */
 const PREBUILT_PRODUCTS = 200;
 
-export async function generateStaticParams() {
-  const products = await getProductSlugs(PREBUILT_PRODUCTS);
-  return products.length > 0 ? products.map(({ slug }) => ({ slug })) : [{ slug: "none" }];
+export function generateStaticParams() {
+  return slugParams(() => getProductSlugs(PREBUILT_PRODUCTS));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

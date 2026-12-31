@@ -6,6 +6,7 @@ import { ProductListing, ProductListingSkeleton } from "@/components/catalog/pro
 import { PageHero } from "@/components/ui/page-hero";
 import { getCategories, getCategoryContext } from "@/lib/data/catalog";
 import { parseCatalogParams, type SearchParams } from "@/lib/catalog-params";
+import { slugParams } from "@/lib/static-params";
 import type { Category } from "@/types";
 
 type Props = {
@@ -13,10 +14,8 @@ type Props = {
   searchParams: Promise<SearchParams>;
 };
 
-export async function generateStaticParams() {
-  const categories = await getCategories();
-  // Next.js needs at least one entry, also while the shop is still empty.
-  return categories.length > 0 ? categories.map(({ slug }) => ({ slug })) : [{ slug: "none" }];
+export function generateStaticParams() {
+  return slugParams(getCategories);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
