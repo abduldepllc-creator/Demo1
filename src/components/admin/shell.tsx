@@ -2,6 +2,7 @@
 
 import {
   Bell,
+  BellRing,
   Boxes,
   ChartColumn,
   ExternalLink,
@@ -50,6 +51,7 @@ const groups: { title: string; items: Item[] }[] = [
       { path: "/products", label: "Products", icon: Package },
       { path: "/categories", label: "Categories", icon: LayoutGrid },
       { path: "/inventory", label: "Inventory", icon: Boxes },
+      { path: "/stock-requests", label: "Stock requests", icon: BellRing, count: (p) => p.stockRequests },
     ],
   },
   {
@@ -71,10 +73,16 @@ const groups: { title: string; items: Item[] }[] = [
   { title: "Shop", items: [{ path: "/settings", label: "Settings", icon: Settings }] },
 ];
 
-const CHECK_EVERY = 15_000;
-/** Lists that show new orders and messages by themselves. Pages with a form are
- *  left alone, so nothing changes while the admin is typing. */
-const livePages = ["", "/orders", "/customers", "/reviews", "/messages"].map((path) => ADMIN_PATH + path);
+const CHECK_EVERY = 3000;
+/** An open tab in the background still announces orders, with less hurry. */
+const CHECK_HIDDEN = 15_000;
+/** Everything updates by itself, except the large forms: nothing may change
+ *  there while the admin is typing. */
+const formPages = [/^\/products\/./, /^\/orders\/new$/, /^\/settings$/];
+const isLive = () => {
+  const page = window.location.pathname.slice(ADMIN_PATH.length);
+  return !formPages.some((pattern) => pattern.test(page));
+};
 
 function usePulse() {
   const [pulse, setPulse] = useState<Pulse | null>(null);
@@ -83,8 +91,10 @@ function usePulse() {
 
   useEffect(() => {
     let stopped = false;
+    let askedAt = 0;
     async function check() {
-      if (document.hidden && last.current === null) return;
+      if (document.hidden && (last.current === null || Date.now() - askedAt < CHECK_HIDDEN)) return;
+      askedAt = Date.now();
       try {
         const response = await fetch("/api/admin/pulse", { cache: "no-store" });
         if (stopped) return;
@@ -110,7 +120,17 @@ function usePulse() {
         }
         if (next.unreadMessages > before.unreadMessages) toast.info("New message from a customer");
         if (next.pendingReviews > before.pendingReviews) toast.info("New review waiting for you");
-        if (livePages.includes(window.location.pathname)) router.refresh();
+        const cancelled = next.latestCancelled;
+        if (cancelled && cancelled.id !== before.latestCancelled?.id) {
+          toast.warning(`${cancelled.name} cancelled order ${cancelled.number}`, {
+            duration: 15_000,
+            action: { label: "Open", onClick: () => router.push(`${ADMIN_PATH}/orders/${cancelled.id}`) },
+          });
+        }
+        if (next.stockRequests > before.stockRequests) {
+          toast.info("A customer waits for something that is back in stock");
+        }
+        if (isLive()) router.refresh();
       } catch {
         // Offline for a moment. The next check will tell.
       }
@@ -118,10 +138,12 @@ function usePulse() {
     void check();
     const timer = setInterval(check, CHECK_EVERY);
     window.addEventListener("admin-changed", check);
+    document.addEventListener("visibilitychange", check);
     return () => {
       stopped = true;
       clearInterval(timer);
       window.removeEventListener("admin-changed", check);
+      document.removeEventListener("visibilitychange", check);
     };
   }, [router]);
   return pulse;

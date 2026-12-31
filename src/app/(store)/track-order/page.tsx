@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MyOrders } from "@/components/order/my-orders";
 import { TrackOrderForm } from "@/components/order/track-order-form";
 import { PageHero } from "@/components/ui/page-hero";
 
@@ -18,6 +19,7 @@ export default function TrackOrderPage() {
       />
       <div className="container-page">
         <div className="mx-auto max-w-3xl">
+          <MyOrders />
           <TrackOrderForm />
         </div>
       </div>

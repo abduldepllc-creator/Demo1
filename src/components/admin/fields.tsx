@@ -164,6 +164,7 @@ export function Fields({
             <div key={name} className={span}>
               <Toggle checked={value === true} onChange={(next) => onChange(name, next)} label={label} />
               {hint && <p className="text-sm text-muted">{hint}</p>}
+              {error && <p className="text-sm text-danger">{error}</p>}
             </div>
           );
         }

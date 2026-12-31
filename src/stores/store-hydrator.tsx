@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useCart } from "./cart";
+import { useOrders } from "./orders";
 import { useRecent } from "./recent";
 import { useWishlist } from "./wishlist";
 
@@ -11,6 +12,7 @@ export function StoreHydrator() {
     void useCart.persist.rehydrate();
     void useWishlist.persist.rehydrate();
     void useRecent.persist.rehydrate();
+    void useOrders.persist.rehydrate();
     const onStorage = (event: StorageEvent) => {
       if (event.key === "kk-cart") void useCart.persist.rehydrate();
       if (event.key === "kk-wishlist") void useWishlist.persist.rehydrate();

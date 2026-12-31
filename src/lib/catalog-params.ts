@@ -17,6 +17,8 @@ export type CatalogParams = {
 
 export const sortOptions: { value: ProductSort; label: string }[] = [
   { value: "newest", label: "Newest first" },
+  { value: "best-selling", label: "Best selling" },
+  { value: "top-rated", label: "Top rated" },
   { value: "price-asc", label: "Price: low to high" },
   { value: "price-desc", label: "Price: high to low" },
 ];

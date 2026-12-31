@@ -2,9 +2,17 @@
 
 The online store of K&K Traders, Lahore, with its admin panel. Built with Next.js, TypeScript, Tailwind CSS and Supabase.
 
-**For customers:** catalogue with search and filters, quick view, cart, wishlist, coupons, checkout with cash on delivery, ordering on WhatsApp, order tracking, reviews, newsletter, popups and recently viewed products.
+Customers shop without an account. You run everything from the admin panel, and both sides stay in step by themselves: a change in the panel reaches open pages of the website in about 3 seconds, and a new order reaches the open panel just as fast.
 
-**For the owner:** an admin panel for orders, products with photo upload, categories, stock, customers, popups, banners, coupons, reviews, messages and settings. Changes reach open pages of the website within about 10 seconds.
+## What customers can do
+
+- **Find products:** search with suggestions, categories and sub-categories, filters for price, stock and sale, sorting by newest, best selling, top rated or price, best sellers, recently viewed
+- **Look closely:** several photos with zoom, swipe and a full-screen view, sizes and colours with their own stock, quick view, reviews from other customers, expected delivery dates
+- **Buy:** cart, wishlist, discount codes, free delivery progress, "Buy now", checkout in one page that remembers the address on that device
+- **Pay:** cash on delivery, bank transfer, Easypaisa or JazzCash
+- **Order on WhatsApp:** from a product, the cart or the checkout
+- **Follow the order:** a live order page with the time of every step, courier and tracking number, their earlier orders on the same device, cancelling until you confirm, "Order again"
+- **Hear from you:** "Tell me when it is back" for sold-out products, newsletter, popups, sale countdown, contact form and help pages
 
 ## Run it on a new computer
 
@@ -51,26 +59,44 @@ Restart the website after changing `.env.local`. After 10 wrong passwords, the l
 | Tab | What you can do |
 | --- | --- |
 | Dashboard | Sales, orders, best sellers and low stock for 7, 30 or 90 days |
-| Orders | Search, change the status, edit the address, add a private note, print, WhatsApp the customer, download for Excel. New orders announce themselves |
+| Orders | Search, change the status, mark as paid, add courier and tracking number, edit the address, add a private note, see the history, print, WhatsApp the customer, download for Excel. **New order** enters an order taken by phone. New and cancelled orders announce themselves |
 | Customers | Everyone who ordered, with number of orders and amount spent |
 | Products | Add, edit, hide and delete. Upload up to 12 photos, sort them, add sizes and colours with their own stock and price |
 | Categories | Main categories and sub-categories, to any depth |
 | Inventory | Add or take pieces, see what runs low |
+| Stock requests | Customers waiting for a sold-out product. When it is back, tell them on WhatsApp with one click |
 | Popups | Message, coupon or email sign-up. Choose where, when and how often it appears, with a live preview |
 | Banners | The slides at the top of the home page |
 | Coupons | Percent or rupees off, minimum order, limits and dates |
 | Subscribers | Newsletter addresses, download for Excel |
 | Reviews | Approve, hide, reply, delete |
 | Messages | From the contact page |
-| Settings | Delivery fee, contact details, top bar messages, social links |
+| Settings | Delivery fee and days, ways to pay, sale countdown, contact details, top bar messages, social links, low stock limit |
 
-Cancelling an order puts its pieces back into stock.
+Cancelling an order puts its pieces and its discount code back.
+
+## Ways to pay
+
+Cash on delivery is on from the start. To accept transfers, open **Settings > Ways to pay** and fill in your bank account, Easypaisa or JazzCash details. Each method appears at checkout once its field is filled in, and disappears when you empty it.
+
+The website does not take the money itself. After ordering, the customer sees your account and the amount, sends the money and can send you the screenshot on WhatsApp. When the money has arrived, open the order and press **Mark as paid**; the customer sees it at once. Cash orders become paid when you mark them as delivered.
+
+## How the two sides stay in step
+
+| You do this | Customers with an open page see it |
+| --- | --- |
+| Change a product, price, photo, category, banner, popup or setting | In about 3 seconds |
+| Change stock, or something sells out | In about 3 seconds |
+| Approve a review | In about 3 seconds |
+| Change an order's status, payment or tracking number | In about 5 seconds, on their order page |
+
+In the other direction, new orders, cancellations, reviews, messages and stock requests appear in the open admin panel in about 3 seconds. Pages ask less often while nobody uses them and stop in hidden tabs. Pages with a large form, such as a product or the settings, do not change while you are typing.
 
 ## Orders on WhatsApp
 
 Open **Settings** in the admin panel and enter your WhatsApp number, such as 0300 1234567. The green **Order on WhatsApp** buttons then appear by themselves:
 
-- **On a product, in the quick view and in the cart:** WhatsApp opens with the products, sizes, quantities and the total in rupees already written. The customer adds a name and address and presses send. These orders exist only in WhatsApp, so enter the stock change yourself under **Inventory**.
+- **On a product, in the quick view and in the cart:** WhatsApp opens with the products, sizes, quantities and the total in rupees already written. The customer adds a name and address and presses send. These orders exist only in WhatsApp, so enter them with **Orders > New order** to keep the stock right.
 - **At checkout:** the order is saved first, so the stock is correct and it appears under **Orders** with a WhatsApp mark. The customer then sends it to you with one tap.
 
 Leave the number empty to hide the buttons. All prices are in Pakistani rupees.
@@ -92,7 +118,7 @@ Leave the number empty to hide the buttons. All prices are in Pakistani rupees.
 
 6. Stop the website with Ctrl+C and start it again.
 
-**Already have an older version of this database?** Do not run `setup.sql`. Run only the files in `supabase/migrations` that you have not run yet, in order. The newest is `20261231000700_whatsapp_orders.sql`.
+**Already have an older version of this database?** Do not run `setup.sql`. Run only the files in `supabase/migrations` that you have not run yet, in order. The newest is `20261231000800_payments_tracking.sql`.
 
 The secret key gives full access to the database. Keep it in `.env.local` and in your hosting settings. Never put it in the code, and never give it a name that starts with `NEXT_PUBLIC_`.
 
@@ -126,7 +152,8 @@ src/
     admin-kktraders-pakistan/
       login/           Admin login
       (panel)/         One folder per admin tab
-    api/admin/         Photo upload, new-order check, Excel download
+    api/admin/         Photo upload, news for the open panel, Excel download
+    api/order/         The state of one order, for the live order page
     api/version/       Tells open pages that something changed
   actions/             Server actions; admin.ts holds every admin change
   components/          One folder per area: home, product, cart, popups, admin...
@@ -137,7 +164,7 @@ src/
     storage.ts         Uploaded photos
     db/                Connection to Supabase or the local test database
     data/              All database reads and writes used by pages
-  stores/              Cart, wishlist and viewed products, saved in the browser
+  stores/              Cart, wishlist, own orders and viewed products, saved in the browser
   types/               Shared types
 public/images/         Logo and demo product photos
 scripts/               Supabase check and setup.sql builder
@@ -145,6 +172,8 @@ tests/                 Database tests
 ```
 
 Every admin page and action reaches the database through `callAdmin` in `src/lib/data/admin.ts`, which checks the login first. Use it for new admin features too.
+
+Shop pages are prepared in advance and served from a cache, which is why they are fast. Every admin change clears it. `lib/poll.ts` decides how often open pages ask for news.
 
 To move the admin panel to another address, rename its folder in `src/app` and change `src/config/admin.ts` and `src/proxy.ts`.
 
@@ -162,6 +191,13 @@ On [Vercel](https://vercel.com), import the repository and add these environment
 
 - Change the admin password.
 - Add your phone, WhatsApp number (it switches on WhatsApp orders), email and address in **Settings**. They stay hidden until you do.
-- Check the delivery fee, the free delivery amount and the coupon `WELCOME10`.
-- Read and correct the policy texts in `src/content/info-pages.ts`. Delivery times and the 7-day exchange are drafts. The exchange promise also appears in the top bar messages, in `src/components/home/service-strip.tsx` and on the product page.
+- Check the delivery fee and days, the free delivery amount, the ways to pay and the coupon `WELCOME10`.
+- Correct the top bar messages in **Settings** if you switch cash on delivery off.
+- Read and correct the policy texts in `src/content/info-pages.ts`. The 7-day exchange is a draft; delivery times and ways to pay follow your **Settings**. The exchange promise also appears in the top bar messages, in `src/components/home/service-strip.tsx` and on the product page.
 - Replace the demo products. The demo photos come from [DummyJSON](https://dummyjson.com) and are placeholders; some show other companies' brands, so do not sell with them. `supabase/remove_demo_data.sql` removes the demo content.
+
+## Not included
+
+- **Card payments.** They need a contract with a payment company such as PayFast or Safepay.
+- **Automatic emails and SMS.** They need a paid sending service. Until then, the admin panel opens WhatsApp messages that are already written.
+- **Customer accounts.** Customers follow orders with their order link, or with order number and phone number.

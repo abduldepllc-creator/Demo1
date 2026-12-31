@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp";
 import { orderStatuses } from "@/config/admin";
-import type { Order, OrderStatus } from "@/types";
+import { paymentLabels } from "@/config/payments";
+import type { Order, OrderStatus, PaymentMethod, PaymentStatus } from "@/types";
 
 /** Building blocks of the admin pages. */
 
@@ -86,9 +87,19 @@ export function Pill({ className, children }: { className: string; children: Rea
   );
 }
 
-/** Marks an order that comes with a WhatsApp message. */
+/** How an order is paid, and whether the money is there. */
+export function PaymentBadge({ method, status }: { method: PaymentMethod; status: PaymentStatus }) {
+  return (
+    <Pill className={status === "paid" ? "bg-success/10 text-success" : "bg-surface text-muted"}>
+      {method === "cod" ? "Cash" : paymentLabels[method]}, {status === "paid" ? "paid" : "not paid"}
+    </Pill>
+  );
+}
+
+/** Marks an order that did not come through the normal checkout. */
 export function ChannelBadge({ channel }: { channel: Order["channel"] }) {
-  if (channel !== "whatsapp") return null;
+  if (channel === "website") return null;
+  if (channel === "phone") return <Pill className="bg-navy-700/10 text-navy-700">Phone order</Pill>;
   return (
     <Pill className="items-center gap-1.5 bg-whatsapp/20 text-[#0b5c2c]">
       <WhatsAppIcon className="size-4" />

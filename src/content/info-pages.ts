@@ -1,3 +1,4 @@
+import { paymentLabels, paymentMethods } from "@/config/payments";
 import { formatPrice } from "@/lib/utils";
 import type { StoreSettings } from "@/types";
 
@@ -23,6 +24,16 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
       : ` and is free when your products come to ${formatPrice(settings.freeShippingThreshold)} or more.`
   }`;
 
+  const [min, max] = settings.deliveryDays;
+  const days = min === max ? String(max) : `${min} to ${max}`;
+  const cod = settings.payments.cod !== undefined;
+  const transfers = paymentMethods
+    .filter((method) => method !== "cod" && settings.payments[method] !== undefined)
+    .map((method) => paymentLabels[method]);
+  const transferText = transfers.length
+    ? `${cod ? "You can also" : "You"} pay before delivery by ${new Intl.ListFormat("en", { type: "disjunction" }).format(transfers)}. After ordering you see the account to send the money to.`
+    : null;
+
   const pages: Record<InfoSlug, InfoPage> = {
     about: {
       title: "About K&K Traders",
@@ -31,7 +42,7 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
         {
           text: [
             "K&K Traders is an online store based in Lahore. We sell things people use every day: for the home and kitchen, to wear, to play sports with and for your phone.",
-            "We show the price, the stock and the delivery fee before you order, and you pay only when the parcel is in your hands.",
+            "We show the price, the stock and the delivery fee before you order." + (cod ? " You can pay when the parcel is in your hands." : ""),
           ],
         },
         {
@@ -50,7 +61,7 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
         {
           heading: "How long it takes",
           text: [
-            "Orders in Lahore usually arrive in 1 to 2 working days, and in other cities in 3 to 5 working days, counted from our confirmation call. Remote areas can take longer.",
+            `Orders usually arrive in ${days} working days, counted from our confirmation call. Remote areas can take longer.`,
           ],
         },
         {
@@ -104,7 +115,11 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
               },
             ]
           : []),
-        { heading: "How do I pay?", text: ["In cash, in Pakistani rupees, to the rider when your order arrives."] },
+        { heading: "How do I pay?", text: [
+            ...(cod ? ["In cash, in Pakistani rupees, to the rider when your order arrives."] : []),
+            ...(transferText ? [transferText] : []),
+          ],
+        },
         { heading: "How much is delivery?", text: [fee] },
         {
           heading: "Where is my order?",
@@ -115,7 +130,7 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
         {
           heading: "Can I change or cancel my order?",
           text: [
-            "Yes, until it is sent. Tell us during the confirmation call or contact us with your order number.",
+            "Until we confirm your order you can cancel it yourself on the order page. After that, tell us during the confirmation call or contact us with your order number, and we change it if it has not been sent.",
           ],
         },
         {
@@ -142,7 +157,15 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
         },
         {
           heading: "In your browser",
-          text: ["Your cart and wishlist are saved in your own browser so they are there when you return."],
+          text: [
+            "Your cart, wishlist, the orders you placed and, if you allow it, your delivery details are saved in your own browser so they are there when you return.",
+          ],
+        },
+        {
+          heading: "Sold-out products",
+          text: [
+            "If you ask us to tell you when a product is back, we store your phone number for that message only.",
+          ],
         },
         {
           heading: "Your choices",
@@ -163,7 +186,7 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
         {
           heading: "Prices and payment",
           text: [
-            "Prices are in Pakistani rupees. The total at checkout, including delivery, is what you pay on delivery.",
+            "Prices are in Pakistani rupees. The total at checkout, including delivery, is what you pay.",
           ],
         },
         {

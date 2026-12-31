@@ -10,7 +10,9 @@ import { site } from "@/config/site";
 import { cartMessage } from "@/lib/whatsapp";
 import { useCart } from "@/stores/cart";
 import type { Product, ProductOptions, StoreSettings } from "@/types";
+import { DeliveryEstimate } from "./delivery-estimate";
 import { Price } from "./price";
+import { StockRequest } from "./stock-request";
 import { WishlistButton } from "./wishlist-button";
 
 /** Price, options, quantity and the buy buttons. */
@@ -102,6 +104,12 @@ export function PurchasePanel({
         className={`mt-6 font-medium ${stock === 0 ? "text-danger" : stock <= 5 ? "text-orange-700" : "text-success"}`}
       >
         {stock === 0 ? "Sold out" : stock <= 5 ? `Only ${stock} left` : "In stock"}
+        {stock > 0 && (
+          <span className="font-normal text-muted">
+            {". "}
+            <DeliveryEstimate days={settings.deliveryDays} />
+          </span>
+        )}
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -109,7 +117,8 @@ export function PurchasePanel({
         <WishlistButton slug={product.slug} name={product.name} className="border border-line" />
         {!onDone && <ShareButton title={product.name} />}
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      {variant && stock === 0 && <StockRequest key={variant.id} variantId={variant.id} />}
+      <div className={`mt-4 grid gap-3 sm:grid-cols-2 ${stock === 0 ? "hidden" : ""}`}>
         <button type="button" disabled={stock === 0} onClick={addToCart} className="btn btn-dark min-h-12">
           Add to cart
         </button>
@@ -127,12 +136,7 @@ export function PurchasePanel({
         </button>
       </div>
       {!onDone && (
-        <StickyBuyBar
-          name={product.name}
-          price={price}
-          disabled={stock === 0}
-          onAdd={addToCart}
-        />
+        <StickyBuyBar name={product.name} price={price} disabled={stock === 0} onAdd={addToCart} />
       )}
       {settings.whatsapp && stock > 0 && (
         <WhatsAppLink

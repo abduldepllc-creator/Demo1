@@ -9,17 +9,20 @@ import { CartTotals } from "@/components/cart/cart-totals";
 import { syncCart, useCartSync } from "@/components/cart/use-cart-sync";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormField } from "@/components/ui/form-field";
+import { PaymentChoice } from "./payment-choice";
 import { WhatsAppIcon } from "@/components/ui/whatsapp";
-import { provinces } from "@/config/site";
+import { cities, provinces } from "@/config/site";
 import { CouponField, useCoupon } from "./coupon-field";
 import { createUuid, formatOptions, formatPrice, shippingFor } from "@/lib/utils";
 import { cartHasProblem, cartSubtotal, useCart } from "@/stores/cart";
+import { useOrders } from "@/stores/orders";
 import type { Order, StoreSettings } from "@/types";
 
 export function CheckoutForm({ settings }: { settings: StoreSettings }) {
   useCartSync();
   const router = useRouter();
   const { lines, ready, clear, setCoupon } = useCart();
+  const saved = useOrders();
   const coupon = useCoupon(cartSubtotal(lines));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
@@ -34,7 +37,7 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
   // Next.js keeps this page's state after leaving it. Start fresh next time.
   useLayoutEffect(() => () => setPlaced(false), []);
 
-  if (!ready || placed) return <div className="skeleton h-96" role="status" aria-label="Loading" />;
+  if (!ready || !saved.ready || placed) return <div className="skeleton h-96" role="status" aria-label="Loading" />;
   if (lines.length === 0) {
     return <EmptyState title="Your cart is empty" text="Add a product before you check out." />;
   }
@@ -50,7 +53,9 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
     const button = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const channel = button?.value === "whatsapp" ? "whatsapp" : "website";
     setSending(channel);
-    const customer = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, String(value)]));
+    const { remember, ...customer } = Object.fromEntries(
+      [...new FormData(form)].map(([key, value]) => [key, String(value)]),
+    );
     const items = lines.map(({ variantId, quantity }) => ({ variantId, quantity }));
     const cart = JSON.stringify([items, coupon.code]);
     if (attempt.current.cart !== cart) attempt.current = { cart, key: createUuid() };
@@ -74,6 +79,14 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
       }
       if (result.ok) {
         sessionStorage.setItem("kk-new-order", "1");
+        saved.add({
+          token: result.token,
+          number: result.orderNumber,
+          total,
+          at: new Date().toISOString(),
+        });
+        const { name = "", phone = "", email = "", address = "", city = "", province = "" } = customer;
+        saved.setCustomer(remember ? { name, phone, email, address, city, province } : {});
         setPlaced(true);
         clear();
         router.replace(`/order/${result.token}`);
@@ -88,7 +101,8 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
       if (result.fields) {
         setErrors(result.fields);
         const first = Object.keys(result.fields)[0];
-        (form.elements.namedItem(first) as HTMLElement | null)?.focus();
+        const field = form.elements.namedItem(first);
+        (field instanceof RadioNodeList ? (field[0] as HTMLElement) : (field as HTMLElement | null))?.focus();
       } else {
         summary.current?.focus();
       }
@@ -104,12 +118,13 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
         if (errors[name]) setErrors({ ...errors, [name]: "" });
       }}
       noValidate
-      className="grid items-start gap-10 lg:grid-cols-[1fr_24rem]">
+      className="grid items-start gap-10 lg:grid-cols-[1fr_24rem]"
+    >
       <div className="space-y-10">
         <fieldset className="grid gap-5 sm:grid-cols-2">
           <legend className="mb-4 font-display text-2xl font-semibold">Contact</legend>
           <FormField label="Full name" name="name" error={errors.name}>
-            {(field) => <input {...field} required autoComplete="name" />}
+            {(field) => <input {...field} required autoComplete="name" defaultValue={saved.customer.name} />}
           </FormField>
           <FormField
             label="Mobile number"
@@ -118,11 +133,18 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
             hint="We call this number to confirm your order."
           >
             {(field) => (
-              <input {...field} required type="tel" autoComplete="tel" placeholder="0300 1234567" />
+              <input
+                {...field}
+                required
+                type="tel"
+                autoComplete="tel"
+                placeholder="0300 1234567"
+                defaultValue={saved.customer.phone}
+              />
             )}
           </FormField>
           <FormField label="Email" name="email" optional error={errors.email} className="sm:col-span-2">
-            {(field) => <input {...field} type="email" autoComplete="email" />}
+            {(field) => <input {...field} type="email" autoComplete="email" defaultValue={saved.customer.email} />}
           </FormField>
         </fieldset>
 
@@ -135,16 +157,32 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
                 required
                 rows={2}
                 autoComplete="street-address"
+                defaultValue={saved.customer.address}
                 placeholder="House, street, area and a nearby landmark"
               />
             )}
           </FormField>
           <FormField label="City" name="city" error={errors.city}>
-            {(field) => <input {...field} required autoComplete="address-level2" />}
+            {(field) => (
+              <>
+                <input
+                  {...field}
+                  required
+                  autoComplete="address-level2"
+                  list="cities"
+                  defaultValue={saved.customer.city}
+                />
+                <datalist id="cities">
+                  {cities.map((city) => (
+                    <option key={city} value={city} />
+                  ))}
+                </datalist>
+              </>
+            )}
           </FormField>
           <FormField label="Province" name="province" error={errors.province}>
             {(field) => (
-              <select {...field} required defaultValue="Punjab" autoComplete="address-level1">
+              <select {...field} required defaultValue={saved.customer.province || "Punjab"} autoComplete="address-level1">
                 {provinces.map((province) => (
                   <option key={province}>{province}</option>
                 ))}
@@ -160,13 +198,20 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
           >
             {(field) => <textarea {...field} rows={2} />}
           </FormField>
+          <label className="flex cursor-pointer items-center gap-3 sm:col-span-2">
+            <input
+              type="checkbox"
+              name="remember"
+              defaultChecked={saved.orders.length === 0 || Boolean(saved.customer.name)}
+              className="size-5 shrink-0 accent-navy-900"
+            />
+            Remember my details on this device for next time
+          </label>
         </fieldset>
 
         <section>
           <h2 className="mb-3 text-2xl font-semibold">Payment</h2>
-          <p className="rounded-lg border border-navy-700 bg-surface p-4">
-            <strong>Cash on delivery.</strong> Pay {formatPrice(total)} to the rider when your order arrives.
-          </p>
+          <PaymentChoice payments={settings.payments} total={total} error={errors.payment} />
         </section>
       </div>
 

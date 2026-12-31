@@ -55,7 +55,16 @@ function Slide({ theme, text, art }: { theme: Theme; text: React.ReactNode; art:
   );
 }
 
-export function HeroSlider({ products, banners }: { products: ProductCardData[]; banners: Banner[] }) {
+export function HeroSlider({
+  products,
+  banners,
+  cod,
+}: {
+  products: ProductCardData[];
+  banners: Banner[];
+  /** Whether cash on delivery is offered. */
+  cod: boolean;
+}) {
   const [viewport, embla] = useEmblaCarousel({ loop: true }, [
     Autoplay({ delay: 6500, stopOnInteraction: false, stopOnMouseEnter: true, stopOnFocusIn: true }),
   ]);
@@ -97,8 +106,8 @@ export function HeroSlider({ products, banners }: { products: ProductCardData[];
                   Shop <span className="text-orange-500">better.</span>
                 </h1>
                 <p className="mt-5 max-w-md text-lg text-white/85">
-                  Home, fashion, sports and everyday finds from Lahore. Order online and pay cash when it
-                  reaches your door.
+                  Home, fashion, sports and everyday finds from Lahore.{" "}
+                  {cod ? "Order online and pay cash when it reaches your door." : "Delivered to your door."}
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
                   <Link href="/products" className="btn btn-primary min-h-12 px-7">

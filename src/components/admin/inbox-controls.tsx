@@ -13,7 +13,7 @@ export function DeleteButton({
   id,
   name,
 }: {
-  table: "reviews" | "contact_messages" | "subscribers";
+  table: "reviews" | "contact_messages" | "subscribers" | "stock_requests";
   id: string;
   name: string;
 }) {
@@ -44,6 +44,21 @@ export function ReadButton({ id, read }: { id: string; read: boolean }) {
     >
       {!read && <Check aria-hidden className="size-4" />}
       {read ? "Mark as new" : "Mark as done"}
+    </button>
+  );
+}
+
+export function RequestDone({ id, done }: { id: string; done: boolean }) {
+  const { pending, run } = useAction();
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      onClick={() => run(() => saveRecord("stock_requests", id, { is_done: !done }), undefined, changed)}
+      className="btn btn-outline"
+    >
+      {!done && <Check aria-hidden className="size-4" />}
+      {done ? "Mark as open" : "Mark as done"}
     </button>
   );
 }

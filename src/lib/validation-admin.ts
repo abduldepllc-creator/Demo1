@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paymentMethods } from "@/config/payments";
 import { provinces } from "@/config/site";
 
 /** Rules for everything the admin panel saves. */
@@ -115,6 +116,7 @@ export const recordSchemas = {
     .refine(endsAfterStart, endError),
   reviews: z.object({ is_approved: z.boolean(), reply: optional(1000) }).partial(),
   contact_messages: z.object({ is_read: z.boolean() }),
+  stock_requests: z.object({ is_done: z.boolean() }),
 };
 
 export type EditableTable = keyof typeof recordSchemas;
@@ -163,7 +165,8 @@ export const productSchema = z
     },
   );
 
-export const settingsSchema = z.object({
+export const settingsSchema = z
+  .object({
   shipping_fee: whole,
   free_shipping_threshold: optionalPositive,
   phone: optional(30),
@@ -180,18 +183,57 @@ export const settingsSchema = z.object({
     .array(z.string().trim().min(1).max(120, "Keep each message under 120 characters"))
     .max(10, "Use at most 10 messages"),
   low_stock_threshold: whole,
-});
+  cod_enabled: z.boolean(),
+  bank_details: optional(500),
+  easypaisa_details: optional(500),
+  jazzcash_details: optional(500),
+  delivery_days_min: whole.max(60, "Use 60 days or less"),
+  delivery_days_max: whole.max(60, "Use 60 days or less"),
+  sale_ends_at: date,
+})
+  .refine((s) => s.delivery_days_max >= s.delivery_days_min, {
+    path: ["delivery_days_max"],
+    error: "This must be the higher number",
+  })
+  .refine((s) => s.cod_enabled || s.bank_details || s.easypaisa_details || s.jazzcash_details, {
+    path: ["cod_enabled"],
+    error: "Customers need at least one way to pay. Switch on cash on delivery or fill in an account.",
+  });
 
-export const orderEditSchema = z.object({
-  customer_name: z.string().trim().min(2, "Enter a name").max(100),
-  phone: z
+const mobile = z
     .string()
     .refine(
       (value) => /^(0092|92|0)?3\d{9}$/.test(value.replace(/\D/g, "")),
       "Enter a number like 0300 1234567",
-    ),
+    );
+export const orderEditSchema = z.object({
+  customer_name: z.string().trim().min(2, "Enter a name").max(100),
+  phone: mobile,
   address: z.string().trim().min(5, "Enter the full address").max(500),
   city: z.string().trim().min(2, "Enter a city").max(100),
   province: z.enum(provinces, "Choose a province"),
   admin_note: z.string().trim().max(2000, "This is too long"),
+  courier: optional(60),
+  tracking_number: optional(60),
+  tracking_url: optional(500).refine((value) => value === null || value.startsWith("https://"), {
+    error: "Start with https://",
+  }),
+});
+
+/** An order that the shop enters for a customer. */
+export const newOrderSchema = z.object({
+  key: z.uuid(),
+  name: z.string().trim().min(2, "Enter a name").max(100),
+  phone: mobile,
+  address: z.string().trim().min(5, "Enter the full address").max(500),
+  city: z.string().trim().min(2, "Enter a city").max(100),
+  province: z.enum(provinces, "Choose a province"),
+  notes: z.string().trim().max(1000, "This is too long"),
+  payment: z.enum(paymentMethods),
+  channel: z.enum(["phone", "whatsapp"]),
+  coupon: z.string().trim().max(20, "This is too long"),
+  items: z
+    .array(z.object({ variantId: z.uuid(), quantity: z.int().min(1).max(100) }))
+    .min(1, "Add at least one product")
+    .max(100),
 });

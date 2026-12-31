@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Download } from "lucide-react";
+import { Download, Plus } from "lucide-react";
 import Link from "next/link";
 import { ListSearch, ListTabs } from "@/components/admin/list-tools";
 import { StatusSelect } from "@/components/admin/order-controls";
-import { AdminPagination, ChannelBadge, Nothing, PageFrame, Panel } from "@/components/admin/ui";
+import { AdminPagination, ChannelBadge, Nothing, PageFrame, Panel, PaymentBadge } from "@/components/admin/ui";
 import { ADMIN_PATH, orderStatuses } from "@/config/admin";
 import { formatDateTime, pageParam, param, type RawParams } from "@/lib/admin-utils";
 import { ADMIN_PAGE_SIZE, getOrders } from "@/lib/data/admin";
@@ -40,6 +40,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
               <th>City</th>
               <th>Pieces</th>
               <th>Total</th>
+              <th>Payment</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -70,6 +71,9 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
                 <td data-label="Total" className="font-semibold tabular-nums">
                   {formatPrice(order.total)}
                 </td>
+                <td data-label="Payment">
+                  <PaymentBadge method={order.payment_method} status={order.payment_status} />
+                </td>
                 <td data-label="Status">
                   <StatusSelect id={order.id} number={order.order_number} status={order.status} />
                 </td>
@@ -95,10 +99,16 @@ export default function OrdersPage({ searchParams }: { searchParams: Promise<Raw
       title="Orders"
       text="New orders arrive here by themselves."
       actions={
-        <a href="/api/admin/export?type=orders" download className="btn btn-outline">
-          <Download aria-hidden className="size-4" />
-          Download for Excel
-        </a>
+        <>
+          <a href="/api/admin/export?type=orders" download className="btn btn-outline">
+            <Download aria-hidden className="size-4" />
+            Download for Excel
+          </a>
+          <Link href={`${ADMIN_PATH}/orders/new`} className="btn btn-primary">
+            <Plus aria-hidden className="size-5" />
+            New order
+          </Link>
+        </>
       }
     >
       <Content searchParams={searchParams} />

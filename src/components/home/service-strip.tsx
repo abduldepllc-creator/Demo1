@@ -1,10 +1,24 @@
 import { Banknote, RefreshCw, Truck } from "lucide-react";
+import { paymentLabels, paymentMethods } from "@/config/payments";
 import { formatPrice } from "@/lib/utils";
 import type { StoreSettings } from "@/types";
 
+const online = new Intl.ListFormat("en", { type: "disjunction" });
+
 export function ServiceStrip({ settings }: { settings: StoreSettings }) {
+  const others = paymentMethods
+    .filter((method) => method !== "cod" && settings.payments[method] !== undefined)
+    .map((method) => paymentLabels[method]);
   const services = [
-    { icon: Banknote, title: "Pay on delivery", text: "Pay the rider in cash when your order arrives." },
+    settings.payments.cod === undefined
+      ? { icon: Banknote, title: "Easy payment", text: `Pay by ${online.format(others)}.` }
+      : {
+          icon: Banknote,
+          title: "Pay on delivery",
+          text: others.length
+            ? `Or pay before by ${online.format(others)}.`
+            : "Pay the rider in cash when your order arrives.",
+        },
     {
       icon: Truck,
       title: `${formatPrice(settings.shippingFee)} delivery`,

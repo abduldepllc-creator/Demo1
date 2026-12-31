@@ -1,4 +1,4 @@
--- K&K Traders: 6 of 7 - functions for the admin panel, and all permissions.
+-- K&K Traders: 6 of 8 - functions for the admin panel, and all permissions.
 --
 -- Admin functions can only be called with the secret key, which stays on the
 -- server. The website checks the admin login before every call.

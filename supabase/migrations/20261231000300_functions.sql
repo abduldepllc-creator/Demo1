@@ -1,4 +1,4 @@
--- K&K Traders: 3 of 7 - the functions the website calls.
+-- K&K Traders: 3 of 8 - the functions the website calls.
 --
 -- The website never queries tables directly. Each read or write is one function
 -- here, so a page needs one database round trip and the rules live in one place.

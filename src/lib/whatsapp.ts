@@ -1,3 +1,4 @@
+import { paymentLabels } from "@/config/payments";
 import { site } from "@/config/site";
 import type { Order, ProductOptions, StoreSettings } from "@/types";
 import { formatOptions, formatPrice, shippingFor } from "./utils";
@@ -17,7 +18,7 @@ const delivery = (fee: number) => `Delivery: ${fee === 0 ? "Free" : formatPrice(
 /** For ordering straight from a product or the cart: the customer fills in the address in WhatsApp. */
 export function cartMessage(
   items: Item[],
-  settings: Pick<StoreSettings, "shippingFee" | "freeShippingThreshold">,
+  settings: Pick<StoreSettings, "shippingFee" | "freeShippingThreshold" | "payments">,
   { coupon, link }: { coupon?: string; link?: string } = {},
 ) {
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -29,7 +30,7 @@ export function cartMessage(
     "",
     `Subtotal: ${formatPrice(subtotal)}`,
     delivery(fee),
-    `*Total: ${formatPrice(subtotal + fee)}* (cash on delivery)`,
+    `*Total: ${formatPrice(subtotal + fee)}*${settings.payments.cod === undefined ? "" : " (cash on delivery)"}`,
     ...(coupon ? [`Discount code: ${coupon} (please take it off the total)`] : []),
     ...(link ? ["", link] : []),
     "",
@@ -48,9 +49,14 @@ export function orderMessage(order: Order) {
     `Subtotal: ${formatPrice(order.subtotal)}`,
     ...(order.discount > 0 ? [`Discount (${order.couponCode}): -${formatPrice(order.discount)}`] : []),
     delivery(order.shippingFee),
-    `*Total: ${formatPrice(order.total)}* (cash on delivery)`,
+    `*Total: ${formatPrice(order.total)}* (${paymentLabels[order.paymentMethod].toLowerCase()})`,
     "",
     `Name: ${order.customerName}`,
     `City: ${order.city}`,
   ].join("\n");
+}
+
+/** Sent together with a screenshot of the transfer. */
+export function paymentMessage(order: Order) {
+  return `Assalam o Alaikum ${site.name}, I paid ${formatPrice(order.total)} for order *${order.orderNumber}* by ${paymentLabels[order.paymentMethod]}. Here is the screenshot:`;
 }

@@ -27,6 +27,37 @@ export const provinces = [
   "Azad Jammu & Kashmir",
 ] as const;
 
+/** Suggested while typing. Any other town can be entered too. */
+export const cities = [
+  "Lahore",
+  "Karachi",
+  "Islamabad",
+  "Rawalpindi",
+  "Faisalabad",
+  "Multan",
+  "Gujranwala",
+  "Sialkot",
+  "Peshawar",
+  "Quetta",
+  "Hyderabad",
+  "Bahawalpur",
+  "Sargodha",
+  "Sukkur",
+  "Abbottabad",
+  "Gujrat",
+  "Sahiwal",
+  "Okara",
+  "Kasur",
+  "Sheikhupura",
+  "Rahim Yar Khan",
+  "Jhelum",
+  "Mardan",
+  "Larkana",
+  "Dera Ghazi Khan",
+  "Muzaffarabad",
+  "Gilgit",
+];
+
 export const helpLinks = [
   { href: "/track-order", label: "Track your order" },
   { href: "/info/shipping", label: "Delivery" },

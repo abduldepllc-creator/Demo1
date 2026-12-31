@@ -11,6 +11,12 @@ export type StoreSettings = {
   instagramUrl: string | null;
   tiktokUrl: string | null;
   announcements: string[];
+  /** Set only while the end is in the future. */
+  saleEndsAt: string | null;
+  /** The fewest and the most days a delivery takes. */
+  deliveryDays: [number, number];
+  /** Open payment methods with the account details the customer needs. */
+  payments: Partial<Record<PaymentMethod, string>>;
 };
 
 export type Category = {
@@ -62,7 +68,8 @@ export type Product = ProductCardData & {
 
 export type ProductList = { items: ProductCardData[]; total: number };
 
-export type ProductSort = "newest" | "price-asc" | "price-desc" | "relevance";
+export type ProductSort =
+  "newest" | "best-selling" | "top-rated" | "price-asc" | "price-desc" | "relevance";
 
 export type ProductQuery = {
   category?: string;
@@ -92,12 +99,23 @@ export type CartVariant = {
 
 export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
 
+export type PaymentMethod = "cod" | "bank" | "easypaisa" | "jazzcash";
+export type PaymentStatus = "unpaid" | "paid";
+export type OrderEvent = { event: OrderStatus | PaymentStatus; at: string };
+
 export type Order = {
   orderNumber: string;
   status: OrderStatus;
-  paymentMethod: "cod";
-  /** How the customer sent the order. */
-  channel: "website" | "whatsapp";
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  /** How the order came in. "phone" is entered by the shop. */
+  channel: "website" | "whatsapp" | "phone";
+  courier: string | null;
+  trackingNumber: string | null;
+  trackingUrl: string | null;
+  cancelledBy: "customer" | "shop" | null;
+  updatedAt: string;
+  history: OrderEvent[];
   customerName: string;
   city: string;
   subtotal: number;
@@ -107,6 +125,9 @@ export type Order = {
   total: number;
   createdAt: string;
   items: {
+    /** Null when the product was deleted. */
+    variantId: string | null;
+    slug: string | null;
     name: string;
     options: ProductOptions;
     image: string | null;
@@ -124,6 +145,8 @@ export type Review = {
   reply: string | null;
   createdAt: string;
 };
+
+export type StoreReview = Review & { product: { name: string; slug: string; image: string | null } };
 
 export type Theme = "navy" | "orange" | "light";
 

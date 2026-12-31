@@ -22,6 +22,15 @@ const nextConfig: NextConfig = {
       ...(supabaseUrl ? [new URL("/storage/v1/object/public/**", supabaseUrl)] : []),
     ],
   },
+  // Next.js tells browsers to show an old copy of a page while they fetch the new
+  // one. An open page that refreshes after a change in the admin panel would then
+  // always be one change behind. The server's own cache is not affected.
+  headers: async () => [
+    {
+      source: "/((?!_next/|api/|media/|images/|admin-kktraders-pakistan|order/|.*\\.).*)",
+      headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
+    },
+  ],
   turbopack: {
     rules: {
       "*.css": {

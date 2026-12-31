@@ -503,6 +503,21 @@
     }
   }
 
+  /* Shows that a page keeps itself up to date. */
+  .live-dot {
+    @apply size-2.5 rounded-full bg-success;
+    animation: live-dot 2s ease-out infinite;
+  }
+  @keyframes live-dot {
+    from {
+      box-shadow: 0 0 0 0 rgb(17 115 75 / 0.5);
+    }
+    70%,
+    to {
+      box-shadow: 0 0 0 0.6rem transparent;
+    }
+  }
+
   .draw-check {
     stroke-dasharray: 40;
     animation: draw-check 0.6s 0.35s ease-out both;

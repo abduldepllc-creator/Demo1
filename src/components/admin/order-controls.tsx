@@ -1,13 +1,13 @@
 "use client";
 
-import { Printer, Trash2 } from "lucide-react";
+import { Banknote, Printer, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { deleteOrder, setOrderStatus, updateOrder } from "@/actions/admin";
+import { deleteOrder, setOrderStatus, setPayment, updateOrder } from "@/actions/admin";
 import { ADMIN_PATH, orderStatuses } from "@/config/admin";
 import { provinces } from "@/config/site";
-import type { OrderStatus } from "@/types";
+import type { OrderStatus, PaymentStatus } from "@/types";
 import type { AdminOrder } from "@/types/admin";
 import { confirm, confirmDelete } from "./confirm";
 import { Fields, type Field, type Values } from "./fields";
@@ -62,7 +62,17 @@ export function StatusSelect({ id, number, status }: { id: string; number: strin
   );
 }
 
-export function OrderActions({ id, number, status }: { id: string; number: string; status: OrderStatus }) {
+export function OrderActions({
+  id,
+  number,
+  status,
+  payment,
+}: {
+  id: string;
+  number: string;
+  status: OrderStatus;
+  payment: PaymentStatus;
+}) {
   const { pending, change } = useStatus(id, number);
   const { pending: deleting, run } = useAction();
   const router = useRouter();
@@ -80,6 +90,20 @@ export function OrderActions({ id, number, status }: { id: string; number: strin
         </button>
       )}
       <StatusSelect id={id} number={number} status={status} />
+      <button
+        type="button"
+        disabled={deleting}
+        onClick={() =>
+          run(
+            () => setPayment(id, payment === "paid" ? "unpaid" : "paid"),
+            payment === "paid" ? `${number} is not paid` : `${number} is paid`,
+          )
+        }
+        className="btn btn-outline"
+      >
+        <Banknote aria-hidden className="size-4" />
+        {payment === "paid" ? "Mark as not paid" : "Mark as paid"}
+      </button>
       <button type="button" onClick={() => window.print()} className="btn btn-outline">
         <Printer aria-hidden className="size-4" />
         Print
@@ -119,6 +143,14 @@ const fields: Field[] = [
     half: true,
     options: provinces.map((value) => ({ value, label: value })),
   },
+  { name: "courier", label: "Courier", half: true, optional: true, hint: "Like TCS, Leopards or M&P" },
+  { name: "tracking_number", label: "Tracking number", half: true, optional: true },
+  {
+    name: "tracking_url",
+    label: "Tracking link",
+    optional: true,
+    hint: "The customer sees courier, number and link on the order page at once.",
+  },
   {
     name: "admin_note",
     label: "Private note",
@@ -137,6 +169,9 @@ export function OrderEditForm({ order }: { order: AdminOrder }) {
     city,
     province,
     admin_note: admin_note ?? "",
+    courier: order.courier ?? "",
+    tracking_number: order.tracking_number ?? "",
+    tracking_url: order.tracking_url ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();

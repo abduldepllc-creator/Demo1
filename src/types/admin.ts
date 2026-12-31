@@ -1,4 +1,13 @@
-import type { Order, OrderStatus, Popup, ProductOptions, Theme } from "./index";
+import type {
+  Order,
+  OrderEvent,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  Popup,
+  ProductOptions,
+  Theme,
+} from "./index";
 
 /** Admin data uses the database column names. */
 
@@ -8,7 +17,15 @@ export type Pulse = {
   pendingOrders: number;
   unreadMessages: number;
   pendingReviews: number;
+  /** Customers waiting for something that is back in stock. */
+  stockRequests: number;
   latestOrder: { id: string; number: string; name: string; total: number } | null;
+  latestCancelled: { id: string; number: string; name: string } | null;
+  // Only compared with the last answer, to notice changes.
+  ordersChanged: string | null;
+  requestsChanged: string | null;
+  subscribers: number;
+  catalog: number;
 };
 
 export type OrderRow = {
@@ -20,6 +37,10 @@ export type OrderRow = {
   total: number;
   status: OrderStatus;
   channel: Order["channel"];
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  courier: string | null;
+  tracking_number: string | null;
   created_at: string;
   items: number;
 };
@@ -35,7 +56,10 @@ export type Dashboard = {
   statuses: Partial<Record<OrderStatus, number>>;
   topProducts: { id: string | null; name: string; image: string | null; quantity: number; revenue: number }[];
   lowStock: { id: string; name: string; options: ProductOptions; stock: number }[];
-  recentOrders: Omit<OrderRow, "phone" | "items" | "channel">[];
+  recentOrders: Pick<
+    OrderRow,
+    "id" | "order_number" | "customer_name" | "city" | "total" | "status" | "created_at"
+  >[];
 };
 
 export type AdminOrder = {
@@ -58,6 +82,13 @@ export type AdminOrder = {
   total: number;
   created_at: string;
   updated_at: string;
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  courier: string | null;
+  tracking_number: string | null;
+  tracking_url: string | null;
+  cancelled_by: Order["cancelledBy"];
+  history: OrderEvent[];
   previous_orders: number;
   items: {
     id: string;
@@ -106,6 +137,29 @@ export type AdminProduct = {
     price: number | null;
     stock: number;
   }[];
+};
+
+export type FoundVariant = {
+  id: string;
+  name: string;
+  sku: string | null;
+  options: ProductOptions;
+  price: number;
+  stock: number;
+  image: string | null;
+};
+
+export type StockRequestRow = {
+  id: string;
+  phone: string;
+  is_done: boolean;
+  created_at: string;
+  product_id: string;
+  product_name: string;
+  slug: string;
+  options: ProductOptions;
+  stock: number;
+  image: string | null;
 };
 
 export type InventoryRow = {
@@ -219,4 +273,11 @@ export type SettingsRow = {
   tiktok_url: string | null;
   announcements: string[];
   low_stock_threshold: number;
+  cod_enabled: boolean;
+  bank_details: string | null;
+  easypaisa_details: string | null;
+  jazzcash_details: string | null;
+  delivery_days_min: number;
+  delivery_days_max: number;
+  sale_ends_at: string | null;
 };

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paymentMethods } from "@/config/payments";
 import { provinces } from "@/config/site";
 
 const phone = z
@@ -23,6 +24,7 @@ export const checkoutSchema = z.object({
   city: z.string().trim().min(2, "Enter your city").max(100),
   province: z.enum(provinces, "Choose your province"),
   notes: z.string().trim().max(1000, "Keep notes under 1000 characters"),
+  payment: z.enum(paymentMethods, "Choose how you want to pay"),
 });
 
 export const cartItemsSchema = z
@@ -49,6 +51,8 @@ export const reviewSchema = z.object({
   comment: z.string().trim().min(5, "Write a few words").max(1000, "Keep it under 1000 characters"),
   phone: z.union([z.literal(""), phone]),
 });
+
+export const stockRequestSchema = z.object({ variantId: z.uuid(), phone });
 
 export const emailSchema = z.email("Enter a valid email").max(200);
 

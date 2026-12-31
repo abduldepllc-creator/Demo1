@@ -37,6 +37,15 @@ export function trackOrder(orderNumber: string, phone: string) {
   return callDb<Order | null>("track_order", { p_order_number: orderNumber, p_phone: phone });
 }
 
+export function cancelOrder(token: string) {
+  return callDb<null>("cancel_order", { p_token: token });
+}
+
+/** Asks the shop to tell this customer when the product is back. */
+export function requestStock(variantId: string, phone: string) {
+  return callDb<null>("request_stock", { p_variant_id: variantId, p_phone: phone });
+}
+
 export function sendContactMessage(input: { name: string; phone: string; email: string; message: string }) {
   return callDb<null>("send_contact_message", {
     p_name: input.name,

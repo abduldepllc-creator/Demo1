@@ -11,6 +11,7 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ReviewsSection } from "@/components/reviews/reviews-section";
 import { Stars } from "@/components/ui/stars";
 import { JsonLd } from "@/components/ui/json-ld";
+import { paymentLabels, paymentMethods } from "@/config/payments";
 import { site } from "@/config/site";
 import {
   getCategoryContext,
@@ -62,6 +63,10 @@ async function ProductContent({ params }: Props) {
   ]);
   const url = `${site.url}/product/${slug}`;
   const specs = Object.entries(product.specs);
+  const ways = paymentMethods
+    .filter((method) => settings.payments[method] !== undefined)
+    .map((method, index) => (index ? paymentLabels[method] : paymentLabels[method].toLowerCase()));
+  if (ways.length === 1) ways[0] = ways[0][0].toUpperCase() + ways[0].slice(1);
   const prices = product.variants.map((variant) => variant.price);
 
   return (
@@ -103,7 +108,7 @@ async function ProductContent({ params }: Props) {
               </li>
               <li className="flex gap-3">
                 <Banknote aria-hidden className="size-6 shrink-0 text-orange-500" />
-                Pay cash on delivery
+                {ways.length === 1 ? ways[0] : `Pay by ${new Intl.ListFormat("en", { type: "disjunction" }).format(ways)}`}
               </li>
               <li className="flex gap-3">
                 <RefreshCw aria-hidden className="size-6 shrink-0 text-orange-500" />

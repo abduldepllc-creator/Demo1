@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
+import { paymentLabels, paymentMethods } from "@/config/payments";
 import { companyLinks, helpLinks, site } from "@/config/site";
 import { getCategoryTree, getStoreSettings } from "@/lib/data/catalog";
 import { SpeedLines } from "@/components/effects/speed-lines";
@@ -104,9 +105,20 @@ export async function SiteFooter() {
           <LinkColumn title="Company" links={companyLinks} />
         </div>
         <div className="border-t border-white/15">
-          <p className="container-page py-5 text-sm text-white/75">
-            © <CopyrightYear /> {site.name}, {site.city}
-          </p>
+          <div className="container-page flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-5 text-sm text-white/75">
+            <p>
+              © <CopyrightYear /> {site.name}, {site.city}
+            </p>
+            <ul aria-label="Ways to pay" className="flex flex-wrap gap-2">
+              {paymentMethods
+                .filter((method) => settings.payments[method] !== undefined)
+                .map((method) => (
+                  <li key={method} className="rounded-md bg-white/10 px-3 py-1 font-medium text-white">
+                    {paymentLabels[method]}
+                  </li>
+                ))}
+            </ul>
+          </div>
         </div>
       </div>
     </footer>

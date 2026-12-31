@@ -21,6 +21,51 @@ const groups: { title: string; fields: Field[] }[] = [
         optional: true,
         hint: "Empty means delivery is never free.",
       },
+      { name: "delivery_days_min", label: "Arrives after (working days)", type: "number", half: true },
+      { name: "delivery_days_max", label: "At the latest after", type: "number", half: true },
+    ],
+  },
+  {
+    title: "Ways to pay",
+    fields: [
+      {
+        name: "cod_enabled",
+        label: "Cash on delivery",
+        type: "toggle",
+      },
+      {
+        name: "bank_details",
+        label: "Bank account",
+        type: "textarea",
+        optional: true,
+        hint: "Bank, account name and IBAN. Customers see exactly this text. Empty switches bank transfer off.",
+      },
+      {
+        name: "easypaisa_details",
+        label: "Easypaisa",
+        type: "textarea",
+        optional: true,
+        hint: "Account name and number. Empty switches it off.",
+      },
+      {
+        name: "jazzcash_details",
+        label: "JazzCash",
+        type: "textarea",
+        optional: true,
+        hint: "Account name and number. Empty switches it off.",
+      },
+    ],
+  },
+  {
+    title: "Sale countdown",
+    fields: [
+      {
+        name: "sale_ends_at",
+        label: "The sale ends",
+        type: "datetime",
+        optional: true,
+        hint: "Pakistan time. The home page counts down to it. Prices do not change by themselves.",
+      },
     ],
   },
   {

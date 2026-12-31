@@ -10,7 +10,7 @@ export default async function CheckoutPage() {
     <>
       <PageHero
         title="Checkout"
-        text="Cash on delivery. No account needed."
+        text="No account needed. It takes about a minute."
         crumbs={[{ label: "Checkout" }]}
       />
       <div className="container-page">

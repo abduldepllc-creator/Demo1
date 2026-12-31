@@ -3,12 +3,14 @@ import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { OrderActions, OrderEditForm } from "@/components/admin/order-controls";
-import { ChannelBadge, PageFrame, Panel, StatusBadge, Thumb } from "@/components/admin/ui";
-import { ADMIN_PATH } from "@/config/admin";
+import { ChannelBadge, PageFrame, Panel, PaymentBadge, StatusBadge, Thumb } from "@/components/admin/ui";
+import { ADMIN_PATH, orderStatuses } from "@/config/admin";
+import { paymentLabels } from "@/config/payments";
 import { site } from "@/config/site";
 import { formatDateTime, isUuid, whatsappNumber } from "@/lib/admin-utils";
 import { getAdminOrder } from "@/lib/data/admin";
 import { formatOptions, formatPrice, whatsappLink } from "@/lib/utils";
+import type { OrderEvent } from "@/types";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -18,7 +20,35 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const order = await getAdminOrder(id);
   // Deleted a moment ago, maybe in another window.
   if (!order) redirect(`${ADMIN_PATH}/orders`);
-  const message = `Assalam o Alaikum ${order.customer_name}, this is ${site.name} about your order ${order.order_number} (${formatPrice(order.total)}).`;
+  const message = [
+    `Assalam o Alaikum ${order.customer_name}, this is ${site.name} about your order ${order.order_number} (${formatPrice(order.total)}).`,
+    ...(order.tracking_number && order.status === "shipped"
+      ? [`It is on its way with ${order.courier ?? "the courier"}. Tracking number: ${order.tracking_number}`]
+      : []),
+    ...(order.tracking_url && order.status === "shipped" ? [order.tracking_url] : []),
+  ].join("\n");
+  const label = (event: OrderEvent["event"]) =>
+    event === "paid"
+      ? "Paid"
+      : event === "unpaid"
+        ? "Marked as not paid"
+        : event === "cancelled" && order.cancelled_by === "customer"
+          ? "Cancelled by the customer"
+          : event === "pending"
+            ? "Order received"
+            : orderStatuses.find((s) => s.value === event)!.label;
+  // Typing survives a live update, unless somebody else changed these very fields.
+  const formKey = JSON.stringify([
+    order.customer_name,
+    order.phone,
+    order.address,
+    order.city,
+    order.province,
+    order.admin_note,
+    order.courier,
+    order.tracking_number,
+    order.tracking_url,
+  ]);
   const sums = [
     { label: "Subtotal", value: formatPrice(order.subtotal) },
     ...(order.discount
@@ -34,9 +64,10 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           <StatusBadge status={order.status} />
         </span>
         <ChannelBadge channel={order.channel} />
+        <PaymentBadge method={order.payment_method} status={order.payment_status} />
         <p className="text-muted">{formatDateTime(order.created_at)}</p>
         <div className="xl:ml-auto print:hidden">
-          <OrderActions id={order.id} number={order.order_number} status={order.status} />
+          <OrderActions id={order.id} number={order.order_number} status={order.status} payment={order.payment_status} />
         </div>
       </div>
       <div className="grid items-start gap-6 xl:grid-cols-[1.6fr_1fr] print:block print:space-y-6">
@@ -65,10 +96,35 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
                 </div>
               ))}
               <div className="flex justify-between pt-2 text-xl font-bold">
-                <dt>To collect in cash</dt>
+                <dt>
+                  {order.payment_status === "paid"
+                    ? "Total, already paid"
+                    : order.payment_method === "cod"
+                      ? "To collect in cash"
+                      : `To receive by ${paymentLabels[order.payment_method]}`}
+                </dt>
                 <dd className="tabular-nums">{formatPrice(order.total)}</dd>
               </div>
             </dl>
+          </Panel>
+          <Panel title="History" className="print:hidden">
+            <ol className="p-5 pt-2">
+              {order.history.map((entry, index) => (
+                <li
+                  key={index}
+                  className="relative flex flex-wrap justify-between gap-x-4 border-l-2 border-line pb-4 pl-5 last:border-transparent last:pb-0"
+                >
+                  <span
+                    aria-hidden
+                    className={`absolute top-1.5 -left-[0.4rem] size-2.5 rounded-full ${index === order.history.length - 1 ? "bg-orange-500" : "bg-navy-700"}`}
+                  />
+                  <span className="font-medium">{label(entry.event)}</span>
+                  <time dateTime={entry.at} className="text-muted">
+                    {formatDateTime(entry.at)}
+                  </time>
+                </li>
+              ))}
+            </ol>
           </Panel>
           {order.notes && (
             <Panel title="Note from the customer">
@@ -113,8 +169,8 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
               </div>
             </div>
           </Panel>
-          <Panel title="Edit delivery details" className="print:hidden">
-            <OrderEditForm key={order.updated_at} order={order} />
+          <Panel title="Delivery details and courier" className="print:hidden">
+            <OrderEditForm key={formKey} order={order} />
           </Panel>
         </div>
       </div>

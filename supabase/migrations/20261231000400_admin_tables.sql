@@ -1,4 +1,4 @@
--- K&K Traders: 4 of 7 - tables for the admin panel and the newer shop features.
+-- K&K Traders: 4 of 8 - tables for the admin panel and the newer shop features.
 
 begin;
 

@@ -69,8 +69,8 @@ async function check() {
   }
   ok("The project answers and the publishable key works.");
 
-  // A made-up order: nothing is changed, but the function has to exist.
-  const newest = await visitor.rpc("mark_whatsapp_order", { p_token: crypto.randomUUID() });
+  // From the newest migration, so it is missing when one was not run.
+  const newest = await visitor.rpc("get_best_sellers", { p_limit: 1 });
   if (newest.error) bad(`The database is not up to date: ${newest.error.message}`, MIGRATIONS);
   else ok("The database is complete.");
 

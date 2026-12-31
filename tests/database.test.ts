@@ -205,7 +205,7 @@ test("visitors cannot call admin functions or read private tables", async () => 
      where n.nspname = 'public' and p.proname like 'admin%' and has_function_privilege('anon', p.oid, 'execute')`,
   );
   assert.deepEqual(rows, []);
-  for (const table of ["coupons", "subscribers", "admin_login_failures"]) {
+  for (const table of ["coupons", "subscribers", "admin_login_failures", "order_events", "stock_requests"]) {
     await assert.rejects(
       db.transaction(async (tx) => {
         await tx.exec("set local role anon");
@@ -367,6 +367,139 @@ test("categories cannot loop or be deleted while in use", async () => {
     /CATEGORY_LOOP/,
   );
   await assert.rejects(admin("admin_delete", { p_table: "categories", p_id: child }), /foreign key|violates/);
+});
+
+type FullOrder = {
+  status: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  cancelledBy: string | null;
+  courier: string | null;
+  history: { event: string }[];
+  items: { variantId: string; slug: string }[];
+};
+const read = (token: string) => call<FullOrder>("get_order", { p_token: token });
+const idOf = async (token: string) =>
+  (await db.query<{ id: string }>("select id from orders where access_token = $1", [token])).rows[0].id;
+
+test("customers can cancel until the shop confirms, and the stock comes back", async () => {
+  const before = await variantOf("wooden-chopping-board");
+  const first = await order([{ variantId: before.id, quantity: 1 }], before.price + 250);
+  await call("cancel_order", { p_token: first.accessToken });
+  const cancelled = await read(first.accessToken);
+  assert.deepEqual([cancelled.status, cancelled.cancelledBy], ["cancelled", "customer"]);
+  assert.deepEqual(
+    cancelled.history.map((h) => h.event),
+    ["pending", "cancelled"],
+  );
+  assert.equal((await variantOf("wooden-chopping-board")).stock, before.stock);
+  // Again changes nothing.
+  await call("cancel_order", { p_token: first.accessToken });
+  assert.equal((await variantOf("wooden-chopping-board")).stock, before.stock);
+
+  const second = await order([{ variantId: before.id, quantity: 1 }], before.price + 250);
+  await admin("admin_set_order_status", { p_id: await idOf(second.accessToken), p_status: "confirmed" });
+  await assert.rejects(call("cancel_order", { p_token: second.accessToken }), /ORDER_ALREADY_CONFIRMED/);
+  await assert.rejects(call("cancel_order", { p_token: randomUUID() }), /NOT_FOUND/);
+  assert.equal((await read(second.accessToken)).status, "confirmed");
+});
+
+test("payment methods open with their details, and payments and couriers are shown", async () => {
+  const item = await variantOf("wooden-chopping-board");
+  const pay = (payment: string) =>
+    call<{ accessToken: string }>("place_order", {
+      p_idempotency_key: randomUUID(),
+      p_customer: { ...customer, payment },
+      p_items: [{ variantId: item.id, quantity: 1 }],
+      p_expected_total: item.price + 250,
+    });
+  await assert.rejects(pay("bank"), /PAYMENT_INVALID/);
+  await assert.rejects(pay("gold"), /PAYMENT_INVALID/);
+
+  const settings = await admin<Record<string, unknown>>("admin_settings");
+  await admin("admin_save_settings", { p_data: { ...settings, bank_details: "Test Bank 123", cod_enabled: false } });
+  const { payments } = await call<{ payments: Record<string, string> }>("get_store_settings");
+  assert.deepEqual(payments, { bank: "Test Bank 123" });
+  await assert.rejects(pay("cod"), /PAYMENT_INVALID/);
+  const { accessToken } = await pay("bank");
+  await admin("admin_save_settings", { p_data: settings });
+
+  const id = await idOf(accessToken);
+  await admin("admin_set_payment", { p_id: id, p_status: "paid" });
+  // Paid orders are not for the customer to cancel.
+  await assert.rejects(call("cancel_order", { p_token: accessToken }), /ORDER_ALREADY_CONFIRMED/);
+  await admin("admin_update_order", {
+    p_id: id,
+    p_data: { ...customer, customer_name: customer.name, courier: "TCS", tracking_number: "123" },
+  });
+  const bank = await read(accessToken);
+  assert.deepEqual([bank.paymentMethod, bank.paymentStatus, bank.courier], ["bank", "paid", "TCS"]);
+  assert.equal(bank.items[0].variantId, item.id);
+  assert.equal(bank.items[0].slug, "wooden-chopping-board");
+
+  // Cash is paid with the delivery.
+  const cod = await pay("cod");
+  await admin("admin_set_order_status", { p_id: await idOf(cod.accessToken), p_status: "delivered" });
+  assert.equal((await read(cod.accessToken)).paymentStatus, "paid");
+});
+
+test("orders taken by phone use the same stock, fees and codes", async () => {
+  const item = await variantOf("wooden-chopping-board");
+  const [found] = await admin<{ id: string; price: number }[]>("admin_find_variants", { p_search: "chopping board" });
+  assert.equal(found.price, item.price);
+  const key = randomUUID();
+  const create = () =>
+    admin<string>("admin_create_order", {
+      p_key: key,
+      p_customer: customer,
+      p_items: [{ variantId: item.id, quantity: 1 }],
+      p_channel: "phone",
+    });
+  const id = await create();
+  assert.equal(await create(), id);
+  const saved = await admin<{ channel: string; total: number }>("admin_order", { p_id: id });
+  assert.deepEqual([saved.channel, saved.total], ["phone", item.price + 250]);
+  assert.equal((await variantOf("wooden-chopping-board")).stock, item.stock - 1);
+});
+
+test("best sellers, top rated and the newest reviews", async () => {
+  const best = await call<Card[]>("get_best_sellers", { p_limit: 5 });
+  assert.ok(best.length > 0 && best.every((product) => product.inStock));
+  const sorted = await call<List>("get_products", { p_sort: "best-selling", p_in_stock: true, p_limit: 5 });
+  assert.equal(sorted.items[0].slug, best[0].slug);
+  const { rows } = await db.query<{ slug: string }>(`
+    insert into reviews (product_id, name, rating, comment, is_approved)
+    select id, 'Sana', 5, 'Good quality board', true from products where slug = 'wooden-chopping-board' returning id`);
+  assert.equal(rows.length, 1);
+  assert.ok((await call<List>("get_products", { p_sort: "top-rated" })).items[0].slug);
+  const reviews = await call<{ name: string; product: { slug: string } }[]>("get_latest_reviews");
+  assert.ok(reviews.some((r) => r.name === "Sana" && r.product.slug === "wooden-chopping-board"));
+});
+
+test("sold-out products: requests, and open pages hear about it", async () => {
+  const item = await variantOf("wooden-chopping-board");
+  const version = () => call<number>("get_catalog_version");
+  const stock = (n: number) => db.query("update product_variants set stock = $1 where id = $2", [n, item.id]);
+  let last = await version();
+  await stock(item.stock + 1);
+  assert.equal(await version(), last);
+  await stock(0);
+  assert.ok((await version()) > last);
+  last = await version();
+
+  const ask = () => call("request_stock", { p_variant_id: item.id, p_phone: "0300-7654321" });
+  await ask();
+  await ask();
+  type Requests = { total: number; items: { id: string; phone: string; stock: number }[] };
+  const list = await admin<Requests>("admin_stock_requests");
+  assert.deepEqual([list.total, list.items[0].phone], [1, "03007654321"]);
+  const waiting = async () => (await admin<{ stockRequests: number }>("admin_pulse")).stockRequests;
+  assert.equal(await waiting(), 0);
+  await admin("admin_adjust_stock", { p_variant_id: item.id, p_change: 5 });
+  assert.ok((await version()) > last);
+  assert.equal(await waiting(), 1);
+  await admin("admin_save", { p_table: "stock_requests", p_id: list.items[0].id, p_data: { is_done: true } });
+  assert.equal(await waiting(), 0);
 });
 
 test("dashboard, lists, settings and login limit", async () => {

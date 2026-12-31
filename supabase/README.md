@@ -8,12 +8,14 @@ Everyday work happens in the admin panel. Changes you make directly in Supabase 
 
 | Table | Contents |
 | --- | --- |
-| `store_settings` | One row: delivery fee, contact details, top bar messages, low stock limit |
+| `store_settings` | One row: delivery fee, contact details, top bar messages, ways to pay, delivery days, end of the sale, low stock limit |
 | `categories` | `parent_id` empty means a main category; otherwise it is a sub-category |
 | `products` | Name, texts, price, old price, specifications |
 | `product_images` | Photos of a product, in `sort_order` |
 | `product_variants` | What is sold: size or colour, SKU and stock |
-| `orders`, `order_items` | Customer orders. `channel` is `whatsapp` when the customer sent it there |
+| `orders`, `order_items` | Customer orders with payment, courier and tracking number. `channel` is `whatsapp` when the customer sent it there, `phone` when you entered it |
+| `order_events` | When each order changed its status or payment. Written by a trigger |
+| `stock_requests` | Customers waiting for a sold-out variant |
 | `coupons`, `popups`, `banners` | Marketing content |
 | `reviews` | Visible after approval |
 | `subscribers`, `contact_messages` | Newsletter addresses and messages |
@@ -26,7 +28,7 @@ Uploaded photos are in the public storage bucket `media`.
 
 The website never touches tables directly. It calls functions:
 
-- Visitors can call only the functions listed at the end of `20261231000600_admin_functions.sql`, and `mark_whatsapp_order`. They read visible content and create orders, reviews, messages and sign-ups. `place_order` checks stock, coupon and prices itself.
+- Visitors can call only the functions listed at the end of `20261231000600_admin_functions.sql`, `mark_whatsapp_order`, and `cancel_order`, `get_best_sellers`, `get_latest_reviews` and `request_stock` from file 800. They read visible content and create orders, reviews, messages and sign-ups. `place_order` checks stock, coupon and prices itself.
 - Functions whose names start with `admin_` work only with the secret key, which only the server has.
 
 A new function is closed to visitors only if its migration says so. Add this line for each one, and grant it to `anon` when visitors need it:

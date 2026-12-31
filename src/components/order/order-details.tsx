@@ -1,7 +1,10 @@
-import { ClipboardCheck, PackageCheck, PhoneCall, Truck } from "lucide-react";
+import { ClipboardCheck, ExternalLink, PackageCheck, PhoneCall, Truck } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
+import { paymentLabels } from "@/config/payments";
 import { formatOptions, formatPrice } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/types";
+import { OrderAgain } from "./order-buttons";
 
 const steps: { status: OrderStatus; label: string; icon: typeof Truck }[] = [
   { status: "pending", label: "Received", icon: ClipboardCheck },
@@ -10,9 +13,28 @@ const steps: { status: OrderStatus; label: string; icon: typeof Truck }[] = [
   { status: "delivered", label: "Delivered", icon: PackageCheck },
 ];
 
-function OrderProgress({ status }: { status: OrderStatus }) {
+const moment = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Karachi",
+});
+
+function OrderProgress({ order: { status, history, cancelledBy } }: { order: Order }) {
+  /** When this happened last. A step can be taken back and repeated. */
+  const timeOf = (event: OrderStatus) => {
+    const found = history.findLast((entry) => entry.event === event);
+    return found && moment.format(new Date(found.at));
+  };
   if (status === "cancelled") {
-    return <p className="rounded-lg bg-danger/10 p-4 font-semibold text-danger">This order was cancelled.</p>;
+    return (
+      <p className="rounded-lg bg-danger/10 p-4 font-semibold text-danger">
+        {cancelledBy === "customer" ? "You cancelled this order" : "This order was cancelled"} on{" "}
+        {timeOf("cancelled")}.
+      </p>
+    );
   }
   const current = steps.findIndex((step) => step.status === status);
   return (
@@ -37,7 +59,12 @@ function OrderProgress({ status }: { status: OrderStatus }) {
           >
             <Icon aria-hidden className="size-5" />
           </span>
-          {label}
+          <span>
+            {label}
+            {index <= current && (
+              <span className="block text-xs font-normal text-muted sm:text-sm">{timeOf(step)}</span>
+            )}
+          </span>
         </li>
       ))}
     </ol>
@@ -59,7 +86,30 @@ export function OrderDetails({ order }: { order: Order }) {
           {date}, to {order.city}
         </p>
       </div>
-      <OrderProgress status={order.status} />
+      <OrderProgress order={order} />
+      {(order.courier || order.trackingNumber) && order.status !== "cancelled" && (
+        <div className="animate-rise mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-surface p-4">
+          <p>
+            Sent with <strong>{order.courier ?? "courier"}</strong>
+            {order.trackingNumber && (
+              <span className="block text-muted">
+                Tracking number: <strong className="text-ink select-all">{order.trackingNumber}</strong>
+              </span>
+            )}
+          </p>
+          {order.trackingUrl && (
+            <a
+              href={order.trackingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-dark sm:ml-auto"
+            >
+              Track parcel
+              <ExternalLink aria-hidden className="size-4" />
+            </a>
+          )}
+        </div>
+      )}
       <ul className="mt-6 divide-y divide-line border-y border-line">
         {order.items.map((item, index) => (
           <li key={index} className="flex items-center gap-4 py-3">
@@ -69,7 +119,13 @@ export function OrderDetails({ order }: { order: Order }) {
               )}
             </span>
             <span className="min-w-0 flex-1">
-              {item.name}
+              {item.slug ? (
+                <Link href={`/product/${item.slug}`} className="hover:text-navy-700 hover:underline">
+                  {item.name}
+                </Link>
+              ) : (
+                item.name
+              )}
               <span className="block text-sm text-muted">
                 {[formatOptions(item.options), `Quantity: ${item.quantity}`].filter(Boolean).join(", ")}
               </span>
@@ -96,10 +152,19 @@ export function OrderDetails({ order }: { order: Order }) {
           <dd>{order.shippingFee === 0 ? "Free" : formatPrice(order.shippingFee)}</dd>
         </div>
         <div className="flex justify-between text-lg font-bold">
-          <dt>Total, cash on delivery</dt>
+          <dt>Total</dt>
           <dd>{formatPrice(order.total)}</dd>
         </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-muted">{paymentLabels[order.paymentMethod]}</dt>
+          <dd className={`font-semibold ${order.paymentStatus === "paid" ? "text-success" : ""}`}>
+            {order.paymentStatus === "paid" ? "Paid" : order.paymentMethod === "cod" ? "Pay the rider" : "Not paid yet"}
+          </dd>
+        </div>
       </dl>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <OrderAgain items={order.items} />
+      </div>
     </section>
   );
 }

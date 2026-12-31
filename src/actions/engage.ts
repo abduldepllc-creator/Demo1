@@ -1,7 +1,14 @@
 "use server";
 
-import { submitReview, subscribe } from "@/lib/data/orders";
-import { emailSchema, formValues, reviewSchema, toFieldErrors, type FieldErrors } from "@/lib/validation";
+import { requestStock, submitReview, subscribe } from "@/lib/data/orders";
+import {
+  emailSchema,
+  formValues,
+  reviewSchema,
+  stockRequestSchema,
+  toFieldErrors,
+  type FieldErrors,
+} from "@/lib/validation";
 
 export type ReviewState = {
   values: { slug: string; name: string; rating: string; comment: string; phone: string };
@@ -21,6 +28,21 @@ export async function sendReview(_: ReviewState, form: FormData): Promise<Review
   } catch (error) {
     console.error("Review failed:", error);
     return { values, error: "Your review was not sent. Please try again." };
+  }
+}
+
+export type StockRequestState = { message?: string; done?: boolean };
+
+export async function askForStock(_: StockRequestState, form: FormData): Promise<StockRequestState> {
+  if (form.get("website")) return { done: true };
+  const parsed = stockRequestSchema.safeParse(formValues(form, ["variantId", "phone"]));
+  if (!parsed.success) return { message: parsed.error.issues[0].message };
+  try {
+    await requestStock(parsed.data.variantId, parsed.data.phone);
+    return { done: true };
+  } catch (error) {
+    console.error("Stock request failed:", error);
+    return { message: "That did not work. Please try again." };
   }
 }
 

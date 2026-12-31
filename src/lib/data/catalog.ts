@@ -9,7 +9,9 @@ import type {
   Product,
   ProductList,
   ProductQuery,
+  ProductCardData,
   Review,
+  StoreReview,
   StoreSettings,
 } from "@/types";
 
@@ -108,6 +110,22 @@ export async function getReviews(slug: string): Promise<Review[]> {
   cacheLife("minutes");
   cacheTag(CATALOG_TAG);
   return callDb<Review[]>("get_reviews", { p_slug: slug });
+}
+
+/** Real approved reviews of any product, newest first. */
+export async function getLatestReviews(): Promise<StoreReview[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+  return callDb<StoreReview[]>("get_latest_reviews", { p_limit: 9 });
+}
+
+/** What sold most in the last 90 days. Empty until there are orders. */
+export async function getBestSellers(limit: number): Promise<ProductCardData[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG, STOCK_TAG);
+  return callDb<ProductCardData[]>("get_best_sellers", { p_limit: limit });
 }
 
 export async function getBanners(): Promise<Banner[]> {

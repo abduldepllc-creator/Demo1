@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidateTag } from "next/cache";
+import { refresh, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { STOCK_TAG } from "@/lib/data/catalog";
-import { checkCoupon, markWhatsAppOrder, placeOrder, trackOrder } from "@/lib/data/orders";
+import { cancelOrder, checkCoupon, markWhatsAppOrder, placeOrder, trackOrder } from "@/lib/data/orders";
 import {
   cartItemsSchema,
   checkoutSchema,
@@ -15,7 +15,7 @@ import {
 import type { CouponCheck, Order } from "@/types";
 
 export type CheckoutResult =
-  | { ok: true; token: string }
+  | { ok: true; token: string; orderNumber: string }
   | { ok: false; message: string; fields?: FieldErrors; cartChanged?: boolean; couponFailed?: boolean };
 
 const cartProblems: Record<string, string> = {
@@ -23,6 +23,7 @@ const cartProblems: Record<string, string> = {
   ITEM_UNAVAILABLE: "Something in your cart is no longer sold. Remove it to continue.",
   OUT_OF_STOCK: "There is not enough stock for something in your cart. Lower the quantity to continue.",
   COUPON_INVALID: "This discount code can no longer be used. Check the new total, then order again.",
+  PAYMENT_INVALID: "This way of paying was just switched off. Choose another one.",
   PRICE_CHANGED: "A price changed since you opened this page. Check the new total, then order again.",
 };
 
@@ -32,7 +33,7 @@ export async function submitOrder(input: {
   items: { variantId: string; quantity: number }[];
   expectedTotal: number;
   coupon?: string;
-  channel?: Order["channel"];
+  channel?: "website" | "whatsapp";
 }): Promise<CheckoutResult> {
   const customer = checkoutSchema.safeParse(input?.customer);
   if (!customer.success) {
@@ -62,7 +63,7 @@ export async function submitOrder(input: {
       );
     }
     revalidateTag(STOCK_TAG, "max");
-    return { ok: true, token: placed.accessToken };
+    return { ok: true, token: placed.accessToken, orderNumber: placed.orderNumber };
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code in cartProblems) {
@@ -79,6 +80,24 @@ export async function submitOrder(input: {
       message: "Your order was not placed because of a problem on our side. Please try again.",
     };
   }
+}
+
+/** Cancels the customer's own order. Returns what went wrong, or nothing. */
+export async function cancelMyOrder(token: string): Promise<{ message?: string }> {
+  if (!z.uuid().safeParse(token).success) return { message: "This order was not found." };
+  try {
+    await cancelOrder(token);
+  } catch (error) {
+    if (error instanceof Error && error.message === "ORDER_ALREADY_CONFIRMED") {
+      return { message: "We have already confirmed this order. Contact us to change or cancel it." };
+    }
+    console.error("Cancelling failed:", error);
+    return { message: "The order was not cancelled. Please try again." };
+  }
+  // The pieces are for sale again.
+  revalidateTag(STOCK_TAG, "max");
+  refresh();
+  return {};
 }
 
 export type TrackState = {

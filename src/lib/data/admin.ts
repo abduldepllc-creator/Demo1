@@ -6,12 +6,14 @@ import type {
   AdminProduct,
   CustomerRow,
   Dashboard,
+  FoundVariant,
   InventoryRow,
   OrderRow,
   Page,
   ProductRow,
   Pulse,
   SettingsRow,
+  StockRequestRow,
 } from "@/types/admin";
 import type { OrderStatus } from "@/types";
 
@@ -26,7 +28,14 @@ export const ADMIN_PAGE_SIZE = 25;
 const offset = (page: number) => (page - 1) * ADMIN_PAGE_SIZE;
 
 export type AdminTable =
-  "categories" | "coupons" | "popups" | "banners" | "reviews" | "contact_messages" | "subscribers";
+  | "categories"
+  | "coupons"
+  | "popups"
+  | "banners"
+  | "reviews"
+  | "contact_messages"
+  | "subscribers"
+  | "stock_requests";
 
 export const getPulse = () => callAdmin<Pulse>("admin_pulse");
 export const getDashboard = (days: number) => callAdmin<Dashboard>("admin_dashboard", { p_days: days });
@@ -56,6 +65,17 @@ export function getOrders(options: { status?: string; search?: string; page?: nu
 }
 
 export const getAdminOrder = (id: string) => callAdmin<AdminOrder | null>("admin_order", { p_id: id });
+
+export const findVariants = (search: string) =>
+  callAdmin<FoundVariant[]>("admin_find_variants", { p_search: search });
+
+export function getStockRequests(options: { search?: string; page: number }) {
+  return callAdmin<Page<StockRequestRow>>("admin_stock_requests", {
+    p_search: options.search,
+    p_limit: ADMIN_PAGE_SIZE,
+    p_offset: offset(options.page),
+  });
+}
 
 export function getAdminProducts(options: {
   search?: string;

@@ -6,17 +6,20 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ADMIN_PATH } from "@/config/admin";
 import { checkLogin, endSession, requireAdmin, setupProblem, startSession } from "@/lib/auth";
-import { callAdmin, type AdminTable } from "@/lib/data/admin";
+import { callAdmin, findVariants, type AdminTable } from "@/lib/data/admin";
 import { CATALOG_TAG } from "@/lib/data/catalog";
 import { callDbWithSecret, DbError } from "@/lib/db";
 import { formValues, toFieldErrors, type FieldErrors } from "@/lib/validation";
 import {
+  newOrderSchema,
   orderEditSchema,
   productSchema,
   recordSchemas,
   settingsSchema,
   type EditableTable,
 } from "@/lib/validation-admin";
+import type { PaymentStatus } from "@/types";
+import type { FoundVariant } from "@/types/admin";
 
 export type ActionResult<T = undefined> =
   { ok: true; data: T } | { ok: false; message: string; fields?: FieldErrors };
@@ -26,6 +29,10 @@ const messages: Record<string, string> = {
   OUT_OF_STOCK: "There is not enough stock to reopen this order.",
   ORDER_NOT_CANCELLED: "Cancel the order first. Only cancelled orders can be deleted.",
   NOT_FOUND: "This item no longer exists. Refresh the page.",
+  ITEM_UNAVAILABLE: "One of the products is no longer sold. Remove it and try again.",
+  COUPON_INVALID: "This discount code cannot be used for this order.",
+  PAYMENT_INVALID: "This way of paying is switched off in Settings.",
+  PRICE_CHANGED: "A price changed just now. Press the button again.",
 };
 
 function explain(error: unknown): string {
@@ -162,6 +169,36 @@ export async function updateOrder(id: string, data: unknown): Promise<ActionResu
   const parsed = orderEditSchema.safeParse(data);
   if (!parsed.success) return invalid(parsed.error);
   return change(false, () => callAdmin<null>("admin_update_order", { p_id: id, p_data: parsed.data }));
+}
+
+export async function setPayment(id: string, status: PaymentStatus) {
+  return change(false, () => callAdmin<null>("admin_set_payment", { p_id: id, p_status: status }));
+}
+
+/** Products for the "New order" form. */
+export async function searchVariants(search: string): Promise<FoundVariant[]> {
+  const text = String(search).trim().slice(0, 100);
+  return text ? findVariants(text) : [];
+}
+
+/** Returns the id of the new order. */
+export async function createOrder(data: unknown): Promise<ActionResult<string>> {
+  await requireAdmin();
+  const parsed = newOrderSchema.safeParse(data);
+  if (!parsed.success) return invalid(parsed.error);
+  const { key, items, channel, coupon, ...customer } = parsed.data;
+  const result = await change(true, () =>
+    callAdmin<string>("admin_create_order", {
+      p_key: key,
+      p_customer: customer,
+      p_items: items,
+      p_channel: channel,
+      p_coupon: coupon || null,
+    }),
+  );
+  if (!result.ok && result.message === messages.OUT_OF_STOCK)
+    return { ok: false, message: "There is not enough stock for one of the products." };
+  return result;
 }
 
 export async function deleteOrder(id: string) {
