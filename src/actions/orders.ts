@@ -1,0 +1,84 @@
+"use server";
+
+import { revalidateTag } from "next/cache";
+import { z } from "zod";
+import { CATALOG_TAG } from "@/lib/data/catalog";
+import { placeOrder, trackOrder } from "@/lib/data/orders";
+import {
+  cartItemsSchema,
+  checkoutSchema,
+  formValues,
+  toFieldErrors,
+  trackOrderSchema,
+  type FieldErrors,
+} from "@/lib/validation";
+import type { Order } from "@/types";
+
+export type CheckoutResult =
+  | { ok: true; token: string }
+  | { ok: false; message: string; fields?: FieldErrors; cartChanged?: boolean };
+
+const cartProblems: Record<string, string> = {
+  CART_EMPTY: "Your cart is empty.",
+  ITEM_UNAVAILABLE: "Something in your cart is no longer sold. Remove it to continue.",
+  OUT_OF_STOCK: "There is not enough stock for something in your cart. Lower the quantity to continue.",
+  PRICE_CHANGED: "A price changed since you opened this page. Check the new total, then order again.",
+};
+
+export async function submitOrder(input: {
+  idempotencyKey: string;
+  customer: Record<string, string>;
+  items: { variantId: string; quantity: number }[];
+  expectedTotal: number;
+}): Promise<CheckoutResult> {
+  const customer = checkoutSchema.safeParse(input?.customer);
+  if (!customer.success) {
+    return {
+      ok: false,
+      message: "Check the highlighted fields.",
+      fields: toFieldErrors(customer.error),
+    };
+  }
+  const order = z
+    .object({ idempotencyKey: z.uuid(), items: cartItemsSchema, expectedTotal: z.int().min(0) })
+    .safeParse(input);
+  if (!order.success) return { ok: false, message: cartProblems.CART_EMPTY, cartChanged: true };
+
+  try {
+    const placed = await placeOrder({ ...order.data, customer: customer.data });
+    revalidateTag(CATALOG_TAG, "max");
+    return { ok: true, token: placed.accessToken };
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    if (code in cartProblems) return { ok: false, message: cartProblems[code], cartChanged: true };
+    console.error("Order failed:", error);
+    return {
+      ok: false,
+      message: "Your order was not placed because of a problem on our side. Please try again.",
+    };
+  }
+}
+
+export type TrackState = {
+  values: { orderNumber: string; phone: string };
+  fields?: FieldErrors;
+  message?: string;
+  order?: Order;
+};
+
+export async function findOrder(_: TrackState, form: FormData): Promise<TrackState> {
+  const values = formValues(form, ["orderNumber", "phone"]);
+  const parsed = trackOrderSchema.safeParse(values);
+  if (!parsed.success) return { values, fields: toFieldErrors(parsed.error) };
+  try {
+    const order = await trackOrder(parsed.data.orderNumber, parsed.data.phone);
+    if (order) return { values, order };
+    return {
+      values,
+      message: "No order matches this number and phone. Use the phone number you ordered with.",
+    };
+  } catch (error) {
+    console.error("Tracking failed:", error);
+    return { values, message: "We could not look up your order right now. Please try again." };
+  }
+}

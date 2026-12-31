@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/* Colours come from the logo: navy bag, orange swoosh, gold ampersand. */
+@theme {
+  --color-navy-950: #07143a;
+  --color-navy-900: #0a1a44;
+  --color-navy-800: #0d2560;
+  --color-navy-700: #0b3a93;
+  --color-orange-500: #ff7a00;
+  --color-orange-400: #ff941f;
+  --color-orange-700: #b84a00;
+  --color-gold-400: #f5b21a;
+  --color-surface: #f2f5fa;
+  --color-line: #dce2ee;
+  --color-ink: #0f1b3d;
+  --color-muted: #56617f;
+  --color-success: #11734b;
+  --color-danger: #b42318;
+
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-kanit), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+  }
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-balance;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-navy-700);
+    outline-offset: 2px;
+  }
+  .on-navy :focus-visible {
+    outline-color: var(--color-gold-400);
+  }
+  dialog {
+    @apply text-ink;
+  }
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-orange-500 text-navy-950 hover:bg-orange-400;
+  }
+  .btn-dark {
+    @apply bg-navy-900 text-white hover:bg-navy-700;
+  }
+  .btn-outline {
+    @apply border border-line bg-white text-ink hover:border-navy-700 hover:text-navy-700;
+  }
+  .icon-btn {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70 focus:border-navy-700 focus:outline-2 focus:outline-offset-0 focus:outline-navy-700/25 aria-invalid:border-danger;
+  }
+  .link {
+    @apply font-semibold text-navy-700 underline-offset-4 hover:underline;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-surface;
+  }
+  /* The upper arm of the K in the logo, used behind the hero products. */
+  .k-arm {
+    /* Reaches from the page container to the edge of the screen. */
+    right: calc(-2rem - max(0px, (100vw - 80rem) / 2));
+    clip-path: polygon(62% 0, 100% 0, 100% 38%, 34% 100%, 0 100%);
+    background: linear-gradient(200deg, var(--color-gold-400), var(--color-orange-500) 55%, #f05a00);
+  }
+  .drawer {
+    @apply m-0 h-dvh max-h-none w-full max-w-md bg-white p-0 shadow-2xl;
+  }
+  .drawer::backdrop {
+    background: rgb(7 20 58 / 0.55);
+  }
+  .drawer[open] {
+    animation: drawer-in 0.22s ease-out;
+  }
+  .drawer-right {
+    @apply ml-auto;
+    --drawer-from: 100%;
+  }
+  .drawer-left {
+    @apply mr-auto;
+    --drawer-from: -100%;
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(var(--drawer-from));
+    }
+  }
+}
