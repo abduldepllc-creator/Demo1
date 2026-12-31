@@ -14,6 +14,7 @@ Everyday work happens in the admin panel. Changes you make directly in Supabase 
 | `product_images` | Photos of a product, in `sort_order` |
 | `product_variants` | What is sold: size or colour, SKU and stock |
 | `orders`, `order_items` | Customer orders with payment, courier and tracking number. `channel` is `whatsapp` when the customer sent it there, `phone` when you entered it |
+| `product_costs`, `variant_costs` | What you pay for a product. Closed to visitors, which is why it is not in `products`. A trigger copies it to `order_items.unit_cost` with every sale |
 | `order_events` | When each order changed its status or payment. Written by a trigger |
 | `stock_requests` | Customers waiting for a sold-out variant |
 | `coupons`, `popups`, `banners` | Marketing content |

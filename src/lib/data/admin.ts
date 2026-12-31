@@ -10,6 +10,7 @@ import type {
   InventoryRow,
   OrderRow,
   Page,
+  Profit,
   ProductRow,
   Pulse,
   SettingsRow,
@@ -39,6 +40,8 @@ export type AdminTable =
 
 export const getPulse = () => callAdmin<Pulse>("admin_pulse");
 export const getDashboard = (days: number) => callAdmin<Dashboard>("admin_dashboard", { p_days: days });
+export const getProfit = (days: number, delivered: boolean) =>
+  callAdmin<Profit>("admin_profit", { p_days: days, p_delivered: delivered });
 export const getSettings = () => callAdmin<SettingsRow>("admin_settings");
 
 export function listRows<T>(

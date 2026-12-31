@@ -12,6 +12,7 @@ export type Variant = {
   sku: string;
   options: ProductOptions;
   price: number | null;
+  cost: number | null;
   stock: number | null;
   stock_was: number | null;
 };
@@ -23,6 +24,7 @@ export const newVariant = (options: ProductOptions = {}): Variant => ({
   sku: "",
   options,
   price: null,
+  cost: null,
   stock: 0,
   stock_was: null,
 });
@@ -69,7 +71,7 @@ export function VariantEditor({
         list.map((value, index) => {
           const options = { ...variant.options, [title]: value };
           // The first value keeps the existing variant and its stock.
-          return index === 0 ? { ...variant, options } : { ...newVariant(options), price: variant.price };
+          return index === 0 ? { ...variant, options } : { ...newVariant(options), price: variant.price, cost: variant.cost };
         }),
       ),
     );
@@ -196,13 +198,14 @@ export function VariantEditor({
       )}
 
       <div className="relative overflow-x-auto">
-        <table className="w-full min-w-130 text-left">
+        <table className="w-full min-w-145 text-left">
           <thead className="text-sm text-muted">
             <tr>
               {names.length > 0 && <th className="py-2 pr-3 font-semibold">Variant</th>}
               <th className="py-2 pr-3 font-semibold">Stock</th>
               <th className="py-2 pr-3 font-semibold">SKU</th>
-              <th className="py-2 pr-3 font-semibold">Own price (Rs.)</th>
+              <th className="py-2 pr-3 font-semibold whitespace-nowrap">Own price (Rs.)</th>
+              <th className="py-2 pr-3 font-semibold whitespace-nowrap">Own cost (Rs.)</th>
               <th>
                 <span className="sr-only">Actions</span>
               </th>
@@ -235,13 +238,23 @@ export function VariantEditor({
                       className="field min-w-28"
                     />
                   </td>
-                  <td className="w-40 py-2 pr-3">
+                  <td className="w-32 py-2 pr-3">
                     <input
                       aria-label={`Price of ${label}`}
                       inputMode="numeric"
                       placeholder="Same"
                       value={variant.price ?? ""}
                       onChange={(event) => update(variant.key, { price: toNumber(event.target.value) })}
+                      className="field"
+                    />
+                  </td>
+                  <td className="w-32 py-2 pr-3">
+                    <input
+                      aria-label={`Cost of ${label}`}
+                      inputMode="numeric"
+                      placeholder="Same"
+                      value={variant.cost ?? ""}
+                      onChange={(event) => update(variant.key, { cost: toNumber(event.target.value) })}
                       className="field"
                     />
                   </td>

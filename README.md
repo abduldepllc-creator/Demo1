@@ -60,6 +60,7 @@ Restart the website after changing `.env.local`. After 10 wrong passwords, the l
 | --- | --- |
 | Dashboard | Sales, orders, best sellers and low stock for 7, 30 or 90 days |
 | Orders | Search, change the status, mark as paid, add courier and tracking number, edit the address, add a private note, see the history, print, WhatsApp the customer, download for Excel. **New order** enters an order taken by phone. New and cancelled orders announce themselves |
+| Profit | What is left after product costs, discounts and couriers, per day and per product, for 7 days up to a year. Download for Excel |
 | Customers | Everyone who ordered, with number of orders and amount spent |
 | Products | Add, edit, hide and delete. Upload up to 12 photos, sort them, add sizes and colours with their own stock and price |
 | Categories | Main categories and sub-categories, to any depth |
@@ -74,6 +75,20 @@ Restart the website after changing `.env.local`. After 10 wrong passwords, the l
 | Settings | Delivery fee and days, ways to pay, sale countdown, contact details, top bar messages, social links, low stock limit |
 
 Cancelling an order puts its pieces and its discount code back.
+
+## Profit
+
+Enter the **Cost price** of a product, what you pay for one piece, on its page or in the list at the bottom of the **Profit** tab. Variants can have their own cost. Customers never see any of it.
+
+```
+profit = products sold - discount codes - cost of the products + delivery fees - courier charges
+```
+
+- Every sale remembers the cost of its day. A new purchase price changes only later sales.
+- Sales from before you entered a cost get it when you do. Until then they are left out of the profit and the page tells you how many there are.
+- Enter what the courier charged in the order, under **Courier charged you**. Left empty, it counts as the same as the customer's delivery fee.
+- Cancelled orders are not sales. If the parcel came back and you still paid the courier, enter the charge: it counts as a loss.
+- Rent, wages, packing and advertising are not included.
 
 ## Ways to pay
 
@@ -118,7 +133,7 @@ Leave the number empty to hide the buttons. All prices are in Pakistani rupees.
 
 6. Stop the website with Ctrl+C and start it again.
 
-**Already have an older version of this database?** Do not run `setup.sql`. Run only the files in `supabase/migrations` that you have not run yet, in order. The newest is `20261231000800_payments_tracking.sql`.
+**Already have an older version of this database?** Do not run `setup.sql`. Run only the files in `supabase/migrations` that you have not run yet, in order. The newest is `20261231000900_profit.sql`.
 
 The secret key gives full access to the database. Keep it in `.env.local` and in your hosting settings. Never put it in the code, and never give it a name that starts with `NEXT_PUBLIC_`.
 

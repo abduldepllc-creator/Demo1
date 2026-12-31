@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { deleteProduct, saveProduct } from "@/actions/admin";
 import { ADMIN_PATH } from "@/config/admin";
 import { slugify } from "@/lib/admin-utils";
+import { formatPrice } from "@/lib/utils";
 import type { AdminProduct } from "@/types/admin";
 import { confirmDelete } from "./confirm";
 import { Fields, type Field, type Values } from "./fields";
@@ -22,6 +23,22 @@ export function ProductEditor(props: Props) {
   const [visit, setVisit] = useState(0);
   useLayoutEffect(() => () => setVisit((n) => n + 1), []);
   return <Editor key={visit} {...props} />;
+}
+
+function Margin({ price, cost }: { price: number | null; cost: number | null }) {
+  if (!price || cost === null) return null;
+  const profit = price - cost;
+  return (
+    <p
+      className={`mt-4 rounded-lg px-4 py-3 font-medium ${profit > 0 ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}
+    >
+      {profit > 0
+        ? `You earn ${formatPrice(profit)} on each piece, ${Math.round((profit / price) * 100)}% of the price.`
+        : profit === 0
+          ? "You earn nothing at this price."
+          : `You lose ${formatPrice(-profit)} on each piece.`}
+    </p>
+  );
 }
 
 function Editor({ product, categories }: Props) {
@@ -40,6 +57,7 @@ function Editor({ product, categories }: Props) {
     description: product?.description ?? "",
     price: product?.price ?? null,
     compare_at_price: product?.compare_at_price ?? null,
+    cost: product?.cost ?? null,
     keywords: product?.keywords ?? "",
     is_active: product?.is_active ?? true,
     is_featured: product?.is_featured ?? false,
@@ -83,11 +101,12 @@ function Editor({ product, categories }: Props) {
           ...values,
           images: photos,
           specs: Object.fromEntries(specs.map(([k, v]) => [k.trim(), v.trim()]).filter(([k, v]) => k && v)),
-          variants: variants.map(({ id, sku, options, price, stock, stock_was }) => ({
+          variants: variants.map(({ id, sku, options, price, cost, stock, stock_was }) => ({
             id,
             sku,
             options,
             price,
+            cost,
             stock,
             stock_was,
           })),
@@ -220,7 +239,16 @@ function Editor({ product, categories }: Props) {
                   optional: true,
                   hint: "Fill this in to show the product as a sale.",
                 },
+                {
+                  name: "cost",
+                  label: "Cost price",
+                  type: "number",
+                  prefix: "Rs.",
+                  optional: true,
+                  hint: "What you pay for one piece. Customers never see it. It fills the profit report.",
+                },
               ])}
+              <Margin price={values.price as number | null} cost={values.cost as number | null} />
             </div>
           </Panel>
           <Panel title="Where it appears">

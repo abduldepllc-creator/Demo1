@@ -23,6 +23,7 @@ const positive = z
   .min(1, "Enter a number above 0")
   .max(100_000_000, "This is too high");
 const optionalPositive = positive.nullish().transform((value) => value ?? null);
+const optionalWhole = whole.nullish().transform((value) => value ?? null);
 const date = z.iso
   .datetime({ offset: true, error: "Choose a valid date" })
   .nullish()
@@ -130,6 +131,7 @@ export const productSchema = z
     description: optional(10_000),
     price: positive,
     compare_at_price: optionalPositive,
+    cost: optionalWhole,
     specs: z.record(z.string().trim().min(1).max(60), z.string().trim().min(1).max(300)),
     keywords: z.string().trim().max(500, "This is too long"),
     is_featured: z.boolean(),
@@ -144,6 +146,7 @@ export const productSchema = z
           sku: optional(60),
           options: z.record(z.string().trim().min(1), z.string().trim().min(1)),
           price: optionalPositive,
+          cost: optionalWhole,
           stock: whole,
           stock_was: whole.nullish(),
         }),
@@ -214,11 +217,14 @@ export const orderEditSchema = z.object({
   province: z.enum(provinces, "Choose a province"),
   admin_note: z.string().trim().max(2000, "This is too long"),
   courier: optional(60),
+  delivery_cost: optionalWhole,
   tracking_number: optional(60),
   tracking_url: optional(500).refine((value) => value === null || value.startsWith("https://"), {
     error: "Start with https://",
   }),
 });
+
+export const costSchema = z.object({ id: z.uuid(), cost: whole });
 
 /** An order that the shop enters for a customer. */
 export const newOrderSchema = z.object({

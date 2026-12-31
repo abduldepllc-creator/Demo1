@@ -1,4 +1,4 @@
--- K&K Traders: 8 of 8 - payments, live order tracking and more ways to shop.
+-- K&K Traders: 8 of 9 - payments, live order tracking and more ways to shop.
 --
 -- * Bank transfer, Easypaisa and JazzCash next to cash on delivery, and
 --   whether an order is paid

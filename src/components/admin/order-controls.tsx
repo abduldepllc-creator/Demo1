@@ -152,6 +152,14 @@ const fields: Field[] = [
     hint: "The customer sees courier, number and link on the order page at once.",
   },
   {
+    name: "delivery_cost",
+    label: "Courier charged you",
+    type: "number",
+    prefix: "Rs.",
+    optional: true,
+    hint: "For your profit report. Empty counts as the same as the delivery fee. Customers never see this.",
+  },
+  {
     name: "admin_note",
     label: "Private note",
     type: "textarea",
@@ -172,6 +180,7 @@ export function OrderEditForm({ order }: { order: AdminOrder }) {
     courier: order.courier ?? "",
     tracking_number: order.tracking_number ?? "",
     tracking_url: order.tracking_url ?? "",
+    delivery_cost: order.delivery_cost,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();

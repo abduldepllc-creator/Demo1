@@ -14,9 +14,15 @@ function niceMax(value: number) {
   return [1, 2, 4, 5, 10].map((step) => step * power).find((step) => step >= value)!;
 }
 
-export function SalesChart({ days }: { days: Dashboard["daily"] }) {
+/** One bar for each day. Losses go below the line. */
+export function SalesChart({ days, label = "Sales" }: { days: Dashboard["daily"]; label?: string }) {
   const [active, setActive] = useState<number | null>(null);
-  const max = niceMax(Math.max(...days.map((d) => d.total)));
+  const highest = Math.max(...days.map((d) => d.total));
+  const lowest = Math.min(...days.map((d) => d.total));
+  const max = highest <= 0 && lowest < 0 ? 0 : niceMax(highest);
+  const min = lowest < 0 ? -niceMax(-lowest) : 0;
+  const range = max - min;
+  const lines = min < 0 ? [...new Set([max, max / 2, 0, min / 2, min])] : [1, 0.75, 0.5, 0.25, 0].map((p) => p * max);
   const labelEvery = Math.ceil(days.length / 5);
   const current = active === null ? null : days[active];
   return (
@@ -24,17 +30,17 @@ export function SalesChart({ days }: { days: Dashboard["daily"] }) {
       <div
         className="relative h-64 pl-12"
         role="img"
-        aria-label={`Sales per day for the last ${days.length} days. The table below has every number.`}
+        aria-label={`${label} per day for the last ${days.length} days. The table below has every number.`}
         onPointerLeave={() => setActive(null)}
       >
-        {[1, 0.75, 0.5, 0.25, 0].map((part) => (
+        {lines.map((line) => (
           <div
-            key={part}
-            className={`absolute right-0 left-12 border-t ${part ? "border-line/70" : "border-muted/50"}`}
-            style={{ top: `${(1 - part) * 100}%` }}
+            key={line}
+            className={`absolute right-0 left-12 border-t ${line ? "border-line/70" : "border-muted/50"}`}
+            style={{ top: `${((max - line) / range) * 100}%` }}
           >
             <span className="absolute -left-12 w-10 -translate-y-1/2 text-right text-xs text-muted tabular-nums">
-              {compact.format(max * part)}
+              {compact.format(line)}
             </span>
           </div>
         ))}
@@ -44,11 +50,14 @@ export function SalesChart({ days }: { days: Dashboard["daily"] }) {
               key={d.day}
               onPointerEnter={() => setActive(index)}
               onPointerDown={() => setActive(index)}
-              className="flex h-full min-w-0 flex-1 items-end justify-center px-px"
+              className="relative h-full min-w-0 flex-1"
             >
               <div
-                className={`w-full max-w-6 origin-bottom rounded-t-[4px] transition-colors ${active === index ? "bg-orange-500" : "bg-navy-700"}`}
-                style={{ height: d.total ? `max(3px, ${(d.total / max) * 100}%)` : 0 }}
+                className={`absolute inset-x-px mx-auto max-w-6 transition-colors ${d.total < 0 ? "rounded-b-[4px]" : "rounded-t-[4px]"} ${active === index ? "bg-orange-500" : d.total < 0 ? "bg-danger" : "bg-navy-700"}`}
+                style={{
+                  height: d.total ? `max(3px, ${(Math.abs(d.total) / range) * 100}%)` : 0,
+                  ...(d.total < 0 ? { top: `${(max / range) * 100}%` } : { bottom: `${(-min / range) * 100}%` }),
+                }}
               />
             </div>
           ))}
@@ -85,7 +94,7 @@ export function SalesChart({ days }: { days: Dashboard["daily"] }) {
               <tr>
                 <th className="py-2">Day</th>
                 <th className="py-2 text-right">Orders</th>
-                <th className="py-2 text-right">Sales</th>
+                <th className="py-2 text-right">{label}</th>
               </tr>
             </thead>
             <tbody className="tabular-nums">

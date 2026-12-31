@@ -69,9 +69,9 @@ async function check() {
   }
   ok("The project answers and the publishable key works.");
 
-  // From the newest migration, so it is missing when one was not run.
-  const newest = await visitor.rpc("get_best_sellers", { p_limit: 1 });
-  if (newest.error) bad(`The database is not up to date: ${newest.error.message}`, MIGRATIONS);
+  // From the newest migration. A visitor must be refused, not told it is missing.
+  const newest = await visitor.rpc("admin_profit", { p_days: 1 });
+  if (newest.error?.code !== "42501") bad("The database is not up to date.", MIGRATIONS);
   else ok("The database is complete.");
 
   const products = await visitor.rpc("get_products", { p_limit: 1 });

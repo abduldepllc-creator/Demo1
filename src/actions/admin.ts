@@ -11,6 +11,7 @@ import { CATALOG_TAG } from "@/lib/data/catalog";
 import { callDbWithSecret, DbError } from "@/lib/db";
 import { formValues, toFieldErrors, type FieldErrors } from "@/lib/validation";
 import {
+  costSchema,
   newOrderSchema,
   orderEditSchema,
   productSchema,
@@ -146,6 +147,16 @@ export async function deleteProduct(id: string) {
 export async function flagProduct(id: string, flags: { active?: boolean; featured?: boolean }) {
   return change(true, () =>
     callAdmin<null>("admin_flag_product", { p_id: id, p_active: flags.active, p_featured: flags.featured }),
+  );
+}
+
+/** What the shop pays for a product. Customers never see it. */
+export async function setCost(id: string, cost: number): Promise<ActionResult<null>> {
+  await requireAdmin();
+  const parsed = costSchema.safeParse({ id, cost });
+  if (!parsed.success) return invalid(parsed.error);
+  return change(false, () =>
+    callAdmin<null>("admin_set_cost", { p_product_id: parsed.data.id, p_cost: parsed.data.cost }),
   );
 }
 

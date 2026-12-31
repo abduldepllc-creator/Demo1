@@ -29,7 +29,18 @@ function useListParams() {
 
 export function ListSearch({ label }: { label: string }) {
   const { params, pending, set } = useListParams();
-  const [text, setText] = useState(params.get("q") ?? "");
+  const search = params.get("q") ?? "";
+  const [text, setText] = useState(search);
+  // The address can also change without typing, for example after saving a product.
+  const [sent, setSent] = useState(search);
+  const [seen, setSeen] = useState(search);
+  if (search !== seen) {
+    setSeen(search);
+    if (search !== sent) {
+      setSent(search);
+      setText(search);
+    }
+  }
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
@@ -49,7 +60,10 @@ export function ListSearch({ label }: { label: string }) {
           const { value } = event.target;
           setText(value);
           clearTimeout(timer.current);
-          timer.current = setTimeout(() => set("q", value.trim()), 300);
+          timer.current = setTimeout(() => {
+            setSent(value.trim());
+            set("q", value.trim());
+          }, 300);
         }}
         className="field pl-10"
       />

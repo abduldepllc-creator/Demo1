@@ -205,7 +205,7 @@ test("visitors cannot call admin functions or read private tables", async () => 
      where n.nspname = 'public' and p.proname like 'admin%' and has_function_privilege('anon', p.oid, 'execute')`,
   );
   assert.deepEqual(rows, []);
-  for (const table of ["coupons", "subscribers", "admin_login_failures", "order_events", "stock_requests"]) {
+  for (const table of ["coupons", "subscribers", "admin_login_failures", "order_events", "stock_requests", "product_costs", "variant_costs"]) {
     await assert.rejects(
       db.transaction(async (tx) => {
         await tx.exec("set local role anon");
@@ -460,6 +460,98 @@ test("orders taken by phone use the same stock, fees and codes", async () => {
   const saved = await admin<{ channel: string; total: number }>("admin_order", { p_id: id });
   assert.deepEqual([saved.channel, saved.total], ["phone", item.price + 250]);
   assert.equal((await variantOf("wooden-chopping-board")).stock, item.stock - 1);
+});
+
+test("profit: costs, discounts, couriers, unknown costs and privacy", async () => {
+  type Profit = {
+    sales: number;
+    discounts: number;
+    cost: number;
+    delivery: number;
+    profit: number;
+    unknownPieces: number;
+    daily: { total: number }[];
+    products: { name: string; quantity: number; cost: number; profit: number }[];
+    missing: { total: number };
+  };
+  const report = (delivered = false) => admin<Profit>("admin_profit", { p_days: 7, p_delivered: delivered });
+  const { rows } = await db.query<{ id: string }>("select id from categories where slug = 'bags'");
+  const data = {
+    category_id: rows[0].id,
+    name: "Profit Bag",
+    slug: "profit-bag",
+    price: 1000,
+    variants: [
+      { options: { Size: "S" }, stock: 20 },
+      { options: { Size: "L" }, stock: 20, cost: 700 },
+    ],
+  };
+  const id = await admin<string>("admin_save_product", { p_id: null, p_data: data });
+  type Saved = { cost: number | null; variants: { id: string; cost: number | null; stock: number; options: object }[] };
+  const [small, large] = (await admin<Saved>("admin_product", { p_id: id })).variants;
+  const start = await report();
+
+  // Sold before the cost was known: reported apart, not as pure profit.
+  await order([{ variantId: small.id, quantity: 2 }], 2250);
+  const unknown = await report();
+  assert.equal(unknown.profit, start.profit);
+  assert.equal(unknown.unknownPieces, start.unknownPieces + 2);
+
+  // The cost arrives and the sale gets it: 2 x (1000 - 600).
+  await admin("admin_set_cost", { p_product_id: id, p_cost: 600 });
+  assert.equal((await report()).profit, start.profit + 800);
+  assert.equal((await report()).missing.total, start.missing.total - 1);
+
+  // A new purchase price leaves old sales alone. L has its own cost.
+  await admin("admin_save_product", {
+    p_id: id,
+    p_data: {
+      ...data,
+      cost: 900,
+      variants: [
+        { ...small, stock_was: small.stock },
+        { ...large, stock_was: large.stock, cost: 700 },
+      ],
+    },
+  });
+  assert.equal((await report()).profit, start.profit + 800);
+  const saved = await admin<Saved>("admin_product", { p_id: id });
+  assert.deepEqual([saved.cost, ...saved.variants.map((v) => v.cost)], [900, null, 700]);
+
+  // 10% off one S (cost 900) and one L (cost 700): 2000 - 200 - 1600 = 200.
+  const mixed = [small, large].map((v) => ({ variantId: v.id, quantity: 1 }));
+  const second = await order(mixed, 2050, randomUUID(), "WELCOME10");
+  assert.equal((await report()).profit, start.profit + 1000);
+
+  // The courier took 400 for a delivery the customer paid 250 for.
+  const orderId = await idOf(second.accessToken);
+  const details = { ...customer, customer_name: customer.name, delivery_cost: 400 };
+  await admin("admin_update_order", { p_id: orderId, p_data: details });
+  const full = await report();
+  assert.equal(full.profit, start.profit + 850);
+  assert.equal(full.profit, full.sales - full.discounts - full.cost + full.delivery);
+  assert.equal(
+    full.daily.reduce((n, d) => n + d.total, 0),
+    full.profit,
+  );
+  const bag = full.products.find((p) => p.name === "Profit Bag");
+  assert.deepEqual([bag?.quantity, bag?.cost, bag?.profit], [4, 2800, 1000]);
+
+  // Refused at the door: no sale, but the courier is still paid.
+  await admin("admin_set_order_status", { p_id: orderId, p_status: "cancelled" });
+  assert.equal((await report()).profit, start.profit + 400);
+  // Only delivered orders: the first one is still on its way.
+  assert.equal((await report(true)).products.find((p) => p.name === "Profit Bag"), undefined);
+
+  // Customers never learn a cost.
+  const seen = JSON.stringify([
+    await call("get_product", { p_slug: "profit-bag" }),
+    await call("get_order", { p_token: second.accessToken }),
+  ]);
+  assert.ok(!/cost/i.test(seen));
+  await assert.rejects(call("cost_of", { p_product_id: id, p_variant_id: small.id }), /permission denied/);
+  await admin("admin_delete_product", { p_id: id });
+  assert.ok((await report()).products.some((p) => p.name === "Profit Bag"));
 });
 
 test("best sellers, top rated and the newest reviews", async () => {

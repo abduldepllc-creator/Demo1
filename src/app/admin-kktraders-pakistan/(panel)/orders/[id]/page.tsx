@@ -11,8 +11,66 @@ import { formatDateTime, isUuid, whatsappNumber } from "@/lib/admin-utils";
 import { getAdminOrder } from "@/lib/data/admin";
 import { formatOptions, formatPrice, whatsappLink } from "@/lib/utils";
 import type { OrderEvent } from "@/types";
+import type { AdminOrder } from "@/types/admin";
 
 export const metadata: Metadata = { title: "Order" };
+
+/** What is left of this order, in the same way as in the profit report. */
+function OrderProfit({ order }: { order: AdminOrder }) {
+  const cancelled = order.status === "cancelled";
+  const known = !cancelled && order.items.every((item) => item.unit_cost !== null);
+  const goods = order.items.reduce((sum, item) => sum + (item.unit_cost ?? 0) * item.quantity, 0);
+  const courier = order.delivery_cost ?? (cancelled ? 0 : order.shipping_fee);
+  if (cancelled && courier === 0) return null;
+  if (!cancelled && !known) {
+    return (
+      <Panel title="Profit" className="print:hidden">
+        <p className="p-5 pt-2 text-muted">
+          Not known yet.{" "}
+          {order.items
+            .filter((item) => item.unit_cost === null)
+            .map((item) => item.product_name)
+            .join(", ")}{" "}
+          {order.items.filter((item) => item.unit_cost === null).length === 1 ? "has" : "have"} no cost price.
+          Add it in the{" "}
+          <Link href={`${ADMIN_PATH}/profit`} className="link">
+            profit report
+          </Link>
+          .
+        </p>
+      </Panel>
+    );
+  }
+  const received = cancelled ? 0 : order.total;
+  const profit = received - (cancelled ? 0 : goods) - courier;
+  const rows = [
+    ...(cancelled
+      ? []
+      : [
+          { label: "Customer pays", value: formatPrice(received) },
+          { label: "Cost of the products", value: `- ${formatPrice(goods)}` },
+        ]),
+    { label: "Courier", value: `- ${formatPrice(courier)}` },
+  ];
+  return (
+    <Panel title="Profit" className="print:hidden">
+      <dl className="space-y-2 p-5 pt-2">
+        {rows.map((row) => (
+          <div key={row.label} className="flex justify-between text-muted">
+            <dt>{row.label}</dt>
+            <dd className="tabular-nums">{row.value}</dd>
+          </div>
+        ))}
+        <div className="flex justify-between border-t border-line pt-2 text-lg font-bold">
+          <dt>{profit < 0 ? "Loss" : "Profit"}</dt>
+          <dd className={`tabular-nums ${profit < 0 ? "text-danger" : "text-success"}`}>
+            {formatPrice(Math.abs(profit))}
+          </dd>
+        </div>
+      </dl>
+    </Panel>
+  );
+}
 
 async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -48,6 +106,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     order.courier,
     order.tracking_number,
     order.tracking_url,
+    order.delivery_cost,
   ]);
   const sums = [
     { label: "Subtotal", value: formatPrice(order.subtotal) },
@@ -107,6 +166,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
               </div>
             </dl>
           </Panel>
+          <OrderProfit order={order} />
           <Panel title="History" className="print:hidden">
             <ol className="p-5 pt-2">
               {order.history.map((entry, index) => (

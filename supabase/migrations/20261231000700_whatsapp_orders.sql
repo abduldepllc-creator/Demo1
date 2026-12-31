@@ -1,4 +1,4 @@
--- K&K Traders: 7 of 8 - orders sent through WhatsApp.
+-- K&K Traders: 7 of 9 - orders sent through WhatsApp.
 --
 -- A customer can finish the checkout with "Order on WhatsApp". The order is
 -- saved like any other, so stock and coupons stay correct, and is marked here

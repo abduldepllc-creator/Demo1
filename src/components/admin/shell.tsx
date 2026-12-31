@@ -3,6 +3,7 @@
 import {
   Bell,
   BellRing,
+  Coins,
   Boxes,
   ChartColumn,
   ExternalLink,
@@ -42,6 +43,7 @@ const groups: { title: string; items: Item[] }[] = [
     items: [
       { path: "", label: "Dashboard", icon: ChartColumn },
       { path: "/orders", label: "Orders", icon: ShoppingBag, count: (p) => p.pendingOrders },
+      { path: "/profit", label: "Profit", icon: Coins },
       { path: "/customers", label: "Customers", icon: Users },
     ],
   },

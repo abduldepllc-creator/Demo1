@@ -62,6 +62,33 @@ export type Dashboard = {
   >[];
 };
 
+export type Profit = {
+  sales: number;
+  discounts: number;
+  cost: number;
+  delivery: number;
+  profit: number;
+  previousProfit: number;
+  /** Sold pieces without a cost price. They are in none of the other numbers. */
+  unknownPieces: number;
+  unknownSales: number;
+  /** `total` is the profit of the day. */
+  daily: Dashboard["daily"];
+  products: {
+    id: string | null;
+    name: string;
+    image: string | null;
+    quantity: number;
+    sales: number;
+    cost: number;
+    profit: number;
+  }[];
+  missing: {
+    total: number;
+    items: { id: string; name: string; price: number; image: string | null; sold: number }[];
+  };
+};
+
 export type AdminOrder = {
   id: string;
   order_number: string;
@@ -87,6 +114,8 @@ export type AdminOrder = {
   courier: string | null;
   tracking_number: string | null;
   tracking_url: string | null;
+  /** What the courier charged, or null for the same as the delivery fee. */
+  delivery_cost: number | null;
   cancelled_by: Order["cancelledBy"];
   history: OrderEvent[];
   previous_orders: number;
@@ -97,6 +126,8 @@ export type AdminOrder = {
     options: ProductOptions;
     image_url: string | null;
     unit_price: number;
+    /** The cost on the day of the sale, or null while it is not known. */
+    unit_cost: number | null;
     quantity: number;
   }[];
 };
@@ -124,6 +155,7 @@ export type AdminProduct = {
   description: string | null;
   price: number;
   compare_at_price: number | null;
+  cost: number | null;
   specs: Record<string, string>;
   keywords: string;
   is_featured: boolean;
@@ -135,6 +167,8 @@ export type AdminProduct = {
     sku: string | null;
     options: ProductOptions;
     price: number | null;
+    /** Only when it differs from the product. */
+    cost: number | null;
     stock: number;
   }[];
 };
