@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+// Covers a custom Supabase domain too.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -10,6 +13,7 @@ const nextConfig: NextConfig = {
     // Product photos uploaded to Supabase Storage.
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+      ...(supabaseUrl ? [new URL("/storage/v1/object/public/**", supabaseUrl)] : []),
     ],
   },
   turbopack: {

@@ -2,6 +2,8 @@
 
 /* Colours come from the logo: navy bag, orange swoosh, gold ampersand. */
 @theme {
+  --breakpoint-3xl: 110rem;
+
   --color-navy-950: #07143a;
   --color-navy-900: #0a1a44;
   --color-navy-800: #0d2560;
@@ -19,12 +21,38 @@
 
   --font-sans: var(--font-figtree), system-ui, sans-serif;
   --font-display: var(--font-kanit), system-ui, sans-serif;
+
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+  --animate-pop: pop 0.35s var(--ease-snap);
+  --animate-rise: rise 0.5s var(--ease-snap) both;
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes pop {
+    40% {
+      transform: scale(1.45);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(1.25rem);
+    }
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-0.9rem);
+    }
+  }
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
+    scroll-padding-top: 11rem;
+    interpolate-size: allow-keywords;
+    /* On very wide screens everything grows a little, so nothing looks lost. */
+    font-size: clamp(100%, 0.42vw + 0.5rem, 150%);
   }
   body {
     @apply bg-white font-sans text-ink antialiased;
@@ -39,6 +67,10 @@
   select {
     cursor: pointer;
   }
+  ::selection {
+    background: var(--color-gold-400);
+    color: var(--color-navy-950);
+  }
   :focus-visible {
     outline: 2px solid var(--color-navy-700);
     outline-offset: 2px;
@@ -52,72 +84,345 @@
   body:has(dialog[open]) {
     overflow: hidden;
   }
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    ::before,
-    ::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-  }
 }
 
 @layer components {
   .container-page {
-    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+    width: min(100% - 2 * clamp(1rem, 4vw, 4.5rem), 100rem);
+    margin-inline: auto;
   }
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-lg px-5 py-2.5 text-center font-semibold transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  /* A strip of light crosses the button on hover. */
+  .btn-primary::after,
+  .btn-dark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.4) 50%, transparent 65%);
+    transform: translateX(-110%);
+    pointer-events: none;
+  }
+  .btn-primary:hover::after,
+  .btn-dark:hover::after {
+    transform: translateX(110%);
+    transition: transform 0.6s ease;
   }
   .btn-primary {
-    @apply bg-orange-500 text-navy-950 hover:bg-orange-400;
+    @apply bg-orange-500 text-navy-950 hover:bg-orange-400 hover:shadow-[0_8px_24px_-8px_var(--color-orange-500)];
   }
   .btn-dark {
-    @apply bg-navy-900 text-white hover:bg-navy-700;
+    @apply bg-navy-900 text-white hover:bg-navy-700 hover:shadow-[0_8px_24px_-8px_var(--color-navy-700)];
   }
   .btn-outline {
     @apply border border-line bg-white text-ink hover:border-navy-700 hover:text-navy-700;
   }
+  .btn-ghost {
+    @apply border border-current/35 hover:border-current hover:bg-current/10;
+  }
   .icon-btn {
-    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface;
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition hover:bg-surface active:scale-90;
   }
   .field {
-    @apply min-h-11 w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70 focus:border-navy-700 focus:outline-2 focus:outline-offset-0 focus:outline-navy-700/25 aria-invalid:border-danger;
+    @apply min-h-11 w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-base text-ink transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-navy-700 focus:shadow-[0_0_0_4px_rgb(11_58_147/0.12)] focus:outline-none aria-invalid:border-danger;
   }
   .link {
     @apply font-semibold text-navy-700 underline-offset-4 hover:underline;
   }
   .skeleton {
-    @apply animate-pulse rounded-lg bg-surface;
+    @apply rounded-lg bg-surface;
+    background-image: linear-gradient(100deg, transparent 30%, white 50%, transparent 70%);
+    background-size: 250% 100%;
+    animation: shimmer 1.4s linear infinite;
   }
-  /* The upper arm of the K in the logo, used behind the hero products. */
+  @keyframes shimmer {
+    from {
+      background-position: 130% 0;
+    }
+    to {
+      background-position: -120% 0;
+    }
+  }
+
+  /* The upper arm of the K in the logo. */
   .k-arm {
-    /* Reaches from the page container to the edge of the screen. */
-    right: calc(-2rem - max(0px, (100vw - 80rem) / 2));
     clip-path: polygon(62% 0, 100% 0, 100% 38%, 34% 100%, 0 100%);
     background: linear-gradient(200deg, var(--color-gold-400), var(--color-orange-500) 55%, #f05a00);
   }
+  .k-arm-navy {
+    clip-path: polygon(62% 0, 100% 0, 100% 38%, 34% 100%, 0 100%);
+    background: linear-gradient(200deg, var(--color-navy-700), var(--color-navy-900) 60%);
+  }
+
+  /* Slow moving light behind navy areas. */
+  .aurora {
+    position: absolute;
+    inset: -30%;
+    pointer-events: none;
+    background:
+      radial-gradient(closest-side, rgb(11 58 147 / 0.9), transparent) 0% 20% / 60% 80% no-repeat,
+      radial-gradient(closest-side, rgb(255 122 0 / 0.22), transparent) 90% 100% / 50% 60% no-repeat;
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    to {
+      transform: translate3d(8%, -5%, 0) scale(1.12);
+    }
+  }
+
+  /* The speed lines from the logo, streaking past. */
+  .speed-lines {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .speed-lines i {
+    position: absolute;
+    left: 0;
+    height: 3px;
+    border-radius: 9px;
+    background: linear-gradient(90deg, transparent, var(--color-orange-500) 60%, var(--color-gold-400));
+    opacity: 0.55;
+    animation: streak 5s linear infinite;
+  }
+  @keyframes streak {
+    from {
+      transform: translate3d(-30vw, 0, 0);
+    }
+    to {
+      transform: translate3d(115vw, 0, 0);
+    }
+  }
+
+  /* Sections rise into place as they are scrolled to. No JavaScript involved;
+     browsers without support simply show the section. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 3.5rem, 0);
+      }
+    }
+  }
+
+  .marquee {
+    display: flex;
+    width: max-content;
+    animation: marquee 45s linear infinite;
+  }
+  .marquee:hover {
+    animation-play-state: paused;
+  }
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* A horizontal row that scrolls and snaps. */
+  .rail {
+    @apply flex snap-x snap-mandatory gap-4 overflow-x-auto pt-2 pb-6 sm:gap-5;
+    scrollbar-width: none;
+  }
+  .rail > * {
+    @apply shrink-0 snap-start;
+    width: clamp(10.5rem, 44vw, 17rem);
+  }
+
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(46%, 14.5rem), 1fr));
+    gap: clamp(0.75rem, 1.5vw, 1.5rem);
+  }
+
+  /* Dialogs: side panels and centred windows. */
   .drawer {
     @apply m-0 h-dvh max-h-none w-full max-w-md bg-white p-0 shadow-2xl;
   }
   .drawer::backdrop {
-    background: rgb(7 20 58 / 0.55);
+    background: rgb(7 20 58 / 0.6);
+    backdrop-filter: blur(3px);
+    animation: fade-in 0.25s;
   }
   .drawer[open] {
-    animation: drawer-in 0.22s ease-out;
+    animation: drawer-in 0.3s var(--ease-snap);
   }
   .drawer-right {
     @apply ml-auto;
-    --drawer-from: 100%;
+    --drawer-from: 100% 0;
   }
   .drawer-left {
     @apply mr-auto;
-    --drawer-from: -100%;
+    --drawer-from: -100% 0;
+  }
+  .drawer-center {
+    @apply m-auto h-fit max-h-[92dvh] w-[calc(100%-1.5rem)] rounded-2xl;
+    --drawer-from: 0 2.5rem;
   }
   @keyframes drawer-in {
     from {
-      transform: translateX(var(--drawer-from));
+      opacity: 0.4;
+      translate: var(--drawer-from);
     }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Smoothly opening questions. */
+  .accordion::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size 0.3s ease,
+      content-visibility 0.3s allow-discrete;
+  }
+  .accordion[open]::details-content {
+    block-size: auto;
+  }
+
+  /* Preloader. The last animation hides it even if JavaScript never runs. */
+  .preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--color-navy-900);
+    animation: preloader-failsafe 0.4s 6s forwards;
+  }
+  .preloader-logo {
+    animation: preloader-logo 0.8s var(--ease-snap) both;
+  }
+  .preloader-bar {
+    transform-origin: left;
+    animation: preloader-bar 1.5s cubic-bezier(0.3, 0.2, 0.2, 1) both;
+  }
+  .preloader-done {
+    pointer-events: none;
+    animation: preloader-exit 0.65s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+  }
+  @keyframes preloader-logo {
+    from {
+      opacity: 0;
+      transform: translateX(-3rem) skewX(-14deg) scale(0.85);
+    }
+  }
+  @keyframes preloader-bar {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  /* Wipes away along the same slant as the K. */
+  @keyframes preloader-exit {
+    from {
+      clip-path: polygon(0 0, 145% 0, 100% 100%, 0 100%);
+    }
+    to {
+      clip-path: polygon(0 0, 0 0, -45% 100%, 0 100%);
+      visibility: hidden;
+    }
+  }
+  @keyframes preloader-failsafe {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  /* Admin tables. On phones every row becomes a card with labelled lines. */
+  .data-table {
+    @apply w-full text-left;
+  }
+  .data-table th {
+    @apply border-b border-line px-4 py-3 text-sm font-semibold whitespace-nowrap text-muted;
+  }
+  .data-table td {
+    @apply border-b border-line px-4 py-3 align-middle;
+  }
+  .data-table tbody tr {
+    @apply transition-colors hover:bg-surface/70;
+  }
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  @media (width < 48rem) {
+    .data-table thead {
+      @apply sr-only;
+    }
+    .data-table,
+    .data-table tbody,
+    .data-table tr,
+    .data-table td {
+      display: block;
+    }
+    .data-table tbody tr {
+      @apply border-b border-line px-4 py-3;
+    }
+    .data-table tbody tr:last-child {
+      border-bottom: 0;
+    }
+    .data-table td {
+      @apply flex min-h-9 items-center justify-between gap-4 border-0 px-0 py-1 text-right;
+    }
+    .data-table td[data-label]::before {
+      content: attr(data-label);
+      @apply shrink-0 text-sm text-muted;
+    }
+    .data-table td:not([data-label]) {
+      @apply justify-start text-left;
+    }
+  }
+
+  .draw-check {
+    stroke-dasharray: 40;
+    animation: draw-check 0.6s 0.35s ease-out both;
+  }
+  @keyframes draw-check {
+    from {
+      stroke-dashoffset: 40;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .speed-lines,
+  .aurora {
+    animation: none;
+  }
+  .speed-lines i {
+    animation: none;
+    display: none;
+  }
+  .marquee,
+  .reveal {
+    animation: none;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
   }
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCategoryTree, getStoreSettings } from "@/lib/data/catalog";
 import { formatPrice } from "@/lib/utils";
+import { AnnouncementBar } from "./announcement-bar";
 import { CartButton } from "./cart-button";
 import { CategoryMenu } from "./category-menu";
 import { Logo } from "./logo";
@@ -14,13 +15,17 @@ export async function SiteHeader() {
     <>
       <div className="on-navy bg-navy-900 text-sm text-white">
         <div className="container-page flex min-h-9 items-center justify-between gap-4 py-1.5">
-          <p>
-            Cash on delivery.
-            {settings.freeShippingThreshold !== null && (
-              <> Free delivery from {formatPrice(settings.freeShippingThreshold)}.</>
-            )}
-          </p>
-          <nav aria-label="Help" className="hidden gap-6 sm:flex">
+          {settings.announcements.length > 0 ? (
+            <AnnouncementBar messages={settings.announcements} />
+          ) : (
+            <p>
+              Cash on delivery.
+              {settings.freeShippingThreshold !== null && (
+                <> Free delivery from {formatPrice(settings.freeShippingThreshold)}.</>
+              )}
+            </p>
+          )}
+          <nav aria-label="Help" className="hidden shrink-0 gap-6 md:flex">
             <Link href="/track-order" className="hover:text-gold-400">
               Track your order
             </Link>
@@ -54,7 +59,7 @@ export async function SiteHeader() {
                 <Link
                   key={category.id}
                   href={`/category/${category.slug}`}
-                  className="flex h-12 items-center px-3.5 text-[0.95rem] font-medium hover:text-navy-700"
+                  className="relative flex h-12 items-center px-3.5 text-[0.95rem] font-medium after:absolute after:inset-x-3.5 after:bottom-0 after:h-1 after:origin-left after:-skew-x-[30deg] after:scale-x-0 after:bg-orange-500 after:transition-transform after:duration-300 hover:text-navy-700 hover:after:scale-x-100"
                 >
                   {category.name}
                 </Link>

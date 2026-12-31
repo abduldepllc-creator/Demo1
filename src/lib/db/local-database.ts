@@ -9,11 +9,15 @@ import type { PGlite } from "@electric-sql/pglite";
  * migration that works here works there too.
  */
 
-/** Roles that exist in every Supabase project but not in plain Postgres. */
-const SUPABASE_ROLES = `
+/** Parts of every Supabase project that plain Postgres does not have. */
+const SUPABASE_BASE = `
   create role anon nologin;
   create role authenticated nologin;
   create role service_role nologin bypassrls;
+  create schema storage;
+  create table storage.buckets (
+    id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]
+  );
 `;
 
 export function readSqlFiles(root = process.cwd()): string[] {
@@ -55,20 +59,23 @@ export async function openLocalDatabase(folder?: string): Promise<PGlite> {
 }
 
 async function build(db: PGlite, files: string[]) {
-  await db.exec(SUPABASE_ROLES);
+  await db.exec(SUPABASE_BASE);
   for (const sql of files) await db.exec(sql);
 }
 
-/** Calls a function as the `anon` role, exactly like the Supabase API does. */
+export type DbRole = "anon" | "service_role";
+
+/** Calls a function with a role's rights, exactly like the Supabase API does. */
 export async function callLocalFunction(
   db: PGlite,
   name: string,
   args: Record<string, unknown>,
+  role: DbRole = "anon",
 ): Promise<unknown> {
   const entries = Object.entries(args).filter(([, value]) => value !== undefined);
   const params = entries.map(([key], index) => `${key} => $${index + 1}`).join(", ");
   return db.transaction(async (tx) => {
-    await tx.exec("set local role anon");
+    await tx.exec(`set local role ${role}`);
     const { rows } = await tx.query<{ result: unknown }>(
       `select public.${name}(${params}) as result`,
       entries.map(([, value]) => value),

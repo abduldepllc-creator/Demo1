@@ -8,8 +8,6 @@ import type { Category } from "@/types";
 import { CatalogToolbar, FilterSidebar } from "./filters";
 import { Pagination } from "./pagination";
 
-const listingGrid = "grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3";
-
 /** Filters, products and page numbers. Used by categories, search and "all products". */
 export async function ProductListing({
   basePath,
@@ -36,18 +34,25 @@ export async function ProductListing({
       .map(({ name, slug, productCount }) => ({ name, slug, productCount })),
   };
   return (
-    <div className="grid gap-x-10 lg:grid-cols-[14rem_1fr]">
-      <aside aria-label="Filters" className="hidden lg:block">
+    <div className="grid gap-x-10 lg:grid-cols-[15rem_1fr]">
+      <aside
+        aria-label="Filters"
+        className="sticky top-44 hidden max-h-[calc(100dvh-12rem)] self-start overflow-y-auto pr-1 lg:block"
+      >
         <FilterSidebar {...filters} />
       </aside>
       <div>
         <CatalogToolbar {...filters} />
         {items.length > 0 ? (
-          <ProductGrid products={items} className={listingGrid} eagerCount={4} />
+          <ProductGrid products={items} eagerCount={5} />
         ) : (
           <EmptyState
             title="No products match"
-            text={params.q ? "Check the spelling or try a more general word." : "Remove a filter to see more products."}
+            text={
+              params.q
+                ? "Check the spelling or try a more general word."
+                : "Remove a filter to see more products."
+            }
           />
         )}
         <Pagination basePath={basePath} params={params} pageCount={pageCount} />
@@ -58,11 +63,11 @@ export async function ProductListing({
 
 export function ProductListingSkeleton() {
   return (
-    <div className="grid gap-x-10 lg:grid-cols-[14rem_1fr]">
+    <div className="grid gap-x-10 lg:grid-cols-[15rem_1fr]">
       <div className="skeleton hidden h-96 lg:block" />
       <div>
         <div className="skeleton mb-6 h-11" />
-        <ProductGridSkeleton count={9} className={listingGrid} />
+        <ProductGridSkeleton count={10} />
       </div>
     </div>
   );

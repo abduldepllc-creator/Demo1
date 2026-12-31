@@ -9,6 +9,9 @@ type CartState = {
   /** False until the saved cart has been read from the browser. */
   ready: boolean;
   isOpen: boolean;
+  /** A discount code the customer entered or took from a popup. */
+  coupon: string;
+  setCoupon: (code: string) => void;
   add: (item: CartVariant, quantity?: number) => void;
   setQuantity: (variantId: string, quantity: number) => void;
   remove: (variantId: string) => void;
@@ -27,6 +30,8 @@ export const useCart = create<CartState>()(
       lines: [],
       ready: false,
       isOpen: false,
+      coupon: "",
+      setCoupon: (coupon) => set({ coupon: coupon.trim().toUpperCase() }),
       add: (item, quantity = 1) =>
         set((state) => {
           const existing = state.lines.find((l) => l.variantId === item.variantId);
@@ -36,9 +41,7 @@ export const useCart = create<CartState>()(
           };
           return {
             isOpen: true,
-            lines: existing
-              ? state.lines.map((l) => (l === existing ? next : l))
-              : [...state.lines, next],
+            lines: existing ? state.lines.map((l) => (l === existing ? next : l)) : [...state.lines, next],
           };
         }),
       setQuantity: (variantId, quantity) =>
@@ -57,20 +60,19 @@ export const useCart = create<CartState>()(
             return fresh ? { ...line, ...fresh } : { ...line, stock: 0 };
           }),
         })),
-      clear: () => set({ lines: [] }),
+      clear: () => set({ lines: [], coupon: "" }),
       setOpen: (isOpen) => set({ isOpen }),
     }),
     {
       name: "kk-cart",
       version: 1,
       skipHydration: true,
-      partialize: ({ lines }) => ({ lines }),
+      partialize: ({ lines, coupon }) => ({ lines, coupon }),
       onRehydrateStorage: () => () => useCart.setState({ ready: true }),
     },
   ),
 );
 
 export const cartCount = (lines: CartLine[]) => lines.reduce((n, l) => n + l.quantity, 0);
-export const cartSubtotal = (lines: CartLine[]) =>
-  lines.reduce((n, l) => n + l.price * l.quantity, 0);
+export const cartSubtotal = (lines: CartLine[]) => lines.reduce((n, l) => n + l.price * l.quantity, 0);
 export const cartHasProblem = (lines: CartLine[]) => lines.some((l) => l.quantity > l.stock);

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { StickyBuyBar } from "./sticky-buy-bar";
+import { ShareButton } from "@/components/ui/share-button";
 import { QuantityInput } from "@/components/ui/quantity-input";
 import { formatOptions, formatPrice, whatsappLink } from "@/lib/utils";
 import { useCart } from "@/stores/cart";
@@ -14,10 +16,13 @@ export function PurchasePanel({
   product,
   whatsapp,
   productUrl,
+  onDone,
 }: {
   product: Product;
   whatsapp: string | null;
   productUrl: string;
+  /** Called after adding, to close the quick view. */
+  onDone?: () => void;
 }) {
   const router = useRouter();
   const add = useCart((state) => state.add);
@@ -50,6 +55,7 @@ export function PurchasePanel({
       },
       amount,
     );
+    onDone?.();
   }
 
   return (
@@ -100,6 +106,7 @@ export function PurchasePanel({
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <QuantityInput value={amount} max={stock} onChange={setQuantity} label="Quantity" />
         <WishlistButton slug={product.slug} name={product.name} className="border border-line" />
+        {!onDone && <ShareButton title={product.name} />}
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <button type="button" disabled={stock === 0} onClick={addToCart} className="btn btn-dark min-h-12">
@@ -118,6 +125,14 @@ export function PurchasePanel({
           Buy now
         </button>
       </div>
+      {!onDone && (
+        <StickyBuyBar
+          name={product.name}
+          price={variant?.price ?? product.price}
+          disabled={stock === 0}
+          onAdd={addToCart}
+        />
+      )}
       {whatsapp && (
         <a
           href={whatsappLink(

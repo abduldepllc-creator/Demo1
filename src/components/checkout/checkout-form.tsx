@@ -10,6 +10,7 @@ import { syncCart, useCartSync } from "@/components/cart/use-cart-sync";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { provinces } from "@/config/site";
+import { CouponField, useCoupon } from "./coupon-field";
 import { createUuid, formatOptions, formatPrice, shippingFor } from "@/lib/utils";
 import { cartHasProblem, cartSubtotal, useCart } from "@/stores/cart";
 import type { StoreSettings } from "@/types";
@@ -17,7 +18,8 @@ import type { StoreSettings } from "@/types";
 export function CheckoutForm({ settings }: { settings: StoreSettings }) {
   useCartSync();
   const router = useRouter();
-  const { lines, ready, clear } = useCart();
+  const { lines, ready, clear, setCoupon } = useCart();
+  const coupon = useCoupon(cartSubtotal(lines));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [placed, setPlaced] = useState(false);
@@ -36,17 +38,16 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
   }
 
   const subtotal = cartSubtotal(lines);
-  const total = subtotal + shippingFor(subtotal, settings);
+  const { discount } = coupon;
+  const total = subtotal - discount + shippingFor(subtotal, settings);
   const problem = cartHasProblem(lines);
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const customer = Object.fromEntries(
-      [...new FormData(form)].map(([key, value]) => [key, String(value)]),
-    );
+    const customer = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, String(value)]));
     const items = lines.map(({ variantId, quantity }) => ({ variantId, quantity }));
-    const cart = JSON.stringify(items);
+    const cart = JSON.stringify([items, coupon.code]);
     if (attempt.current.cart !== cart) attempt.current = { cart, key: createUuid() };
 
     startTransition(async () => {
@@ -59,18 +60,21 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
           customer,
           items,
           expectedTotal: total,
+          coupon: discount > 0 ? coupon.code : undefined,
         });
       } catch {
         setMessage("We could not reach the shop. Check your internet connection and try again.");
         return;
       }
       if (result.ok) {
+        sessionStorage.setItem("kk-new-order", "1");
         setPlaced(true);
         clear();
         router.replace(`/order/${result.token}`);
         return;
       }
       setMessage(result.message);
+      if (result.couponFailed) setCoupon("");
       if (result.cartChanged) {
         await syncCart().catch(() => {});
         router.refresh();
@@ -93,8 +97,15 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
           <FormField label="Full name" name="name" error={errors.name}>
             {(field) => <input {...field} required autoComplete="name" />}
           </FormField>
-          <FormField label="Mobile number" name="phone" error={errors.phone} hint="We call this number to confirm your order.">
-            {(field) => <input {...field} required type="tel" autoComplete="tel" placeholder="0300 1234567" />}
+          <FormField
+            label="Mobile number"
+            name="phone"
+            error={errors.phone}
+            hint="We call this number to confirm your order."
+          >
+            {(field) => (
+              <input {...field} required type="tel" autoComplete="tel" placeholder="0300 1234567" />
+            )}
           </FormField>
           <FormField label="Email" name="email" optional error={errors.email} className="sm:col-span-2">
             {(field) => <input {...field} type="email" autoComplete="email" />}
@@ -105,7 +116,13 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
           <legend className="mb-4 font-display text-2xl font-semibold">Delivery address</legend>
           <FormField label="Address" name="address" error={errors.address} className="sm:col-span-2">
             {(field) => (
-              <textarea {...field} required rows={2} autoComplete="street-address" placeholder="House, street, area and a nearby landmark" />
+              <textarea
+                {...field}
+                required
+                rows={2}
+                autoComplete="street-address"
+                placeholder="House, street, area and a nearby landmark"
+              />
             )}
           </FormField>
           <FormField label="City" name="city" error={errors.city}>
@@ -120,7 +137,13 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
               </select>
             )}
           </FormField>
-          <FormField label="Notes for the rider" name="notes" optional error={errors.notes} className="sm:col-span-2">
+          <FormField
+            label="Notes for the rider"
+            name="notes"
+            optional
+            error={errors.notes}
+            className="sm:col-span-2"
+          >
             {(field) => <textarea {...field} rows={2} />}
           </FormField>
         </fieldset>
@@ -133,7 +156,7 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
         </section>
       </div>
 
-      <section aria-label="Order summary" className="rounded-2xl bg-surface p-6 lg:sticky lg:top-40">
+      <section aria-label="Order summary" className="rounded-2xl bg-surface p-6 lg:sticky lg:top-44">
         <div className="flex items-baseline justify-between">
           <h2 className="text-2xl font-semibold">Your order</h2>
           <Link href="/cart" className="link">
@@ -144,7 +167,9 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
           {lines.map((line) => (
             <li key={line.variantId} className="flex items-center gap-3">
               <span className="relative size-14 shrink-0 rounded-lg bg-white">
-                {line.image && <Image src={line.image} alt="" fill sizes="56px" className="object-contain p-1" />}
+                {line.image && (
+                  <Image src={line.image} alt="" fill sizes="56px" className="object-contain p-1" />
+                )}
               </span>
               <span className="min-w-0 flex-1 leading-snug">
                 {line.name}
@@ -157,15 +182,24 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
                   </span>
                 )}
               </span>
-              <span className="font-semibold whitespace-nowrap">{formatPrice(line.price * line.quantity)}</span>
+              <span className="font-semibold whitespace-nowrap">
+                {formatPrice(line.price * line.quantity)}
+              </span>
             </li>
           ))}
         </ul>
-        <CartTotals subtotal={subtotal} settings={settings} />
+        <div className="mb-5">
+          <CouponField coupon={coupon} />
+        </div>
+        <CartTotals subtotal={subtotal} settings={settings} discount={discount} />
         <p ref={summary} tabIndex={-1} role="alert" className="mt-4 font-medium text-danger empty:hidden">
           {message}
         </p>
-        <button type="submit" disabled={pending || problem} className="btn btn-primary mt-4 min-h-12 w-full">
+        <button
+          type="submit"
+          disabled={pending || problem || coupon.checking}
+          className="btn btn-primary mt-4 min-h-12 w-full"
+        >
           {pending ? "Placing order…" : "Place order"}
         </button>
         <p className="mt-3 text-sm text-muted">

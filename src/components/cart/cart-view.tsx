@@ -23,7 +23,7 @@ export function CartView({ settings }: { settings: StoreSettings }) {
           <CartLineItem key={line.variantId} line={line} />
         ))}
       </ul>
-      <div className="rounded-2xl bg-surface p-6 lg:sticky lg:top-40">
+      <div className="rounded-2xl bg-surface p-6 lg:sticky lg:top-44">
         <CartTotals subtotal={cartSubtotal(lines)} settings={settings} />
         {problem ? (
           <p className="mt-5 font-medium text-danger">Fix the marked products to continue.</p>

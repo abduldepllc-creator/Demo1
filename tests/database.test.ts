@@ -11,6 +11,8 @@ type Card = { slug: string; price: number; compareAtPrice: number | null; inStoc
 type List = { items: Card[]; total: number };
 
 let db: PGlite;
+const admin = <T>(name: string, args: Record<string, unknown> = {}) =>
+  callLocalFunction(db, name, args, "service_role") as Promise<T>;
 const call = <T>(name: string, args: Record<string, unknown> = {}) =>
   callLocalFunction(db, name, args) as Promise<T>;
 
@@ -34,12 +36,18 @@ async function variantOf(slug: string) {
   return rows[0];
 }
 
-function order(items: { variantId: string; quantity: number }[], total: number, key = randomUUID()) {
+function order(
+  items: { variantId: string; quantity: number }[],
+  total: number,
+  key = randomUUID(),
+  coupon?: string,
+) {
   return call<{ orderNumber: string; accessToken: string }>("place_order", {
     p_idempotency_key: key,
     p_customer: customer,
     p_items: items,
     p_expected_total: total,
+    p_coupon: coupon,
   });
 }
 
@@ -67,7 +75,10 @@ test("filters, sorting and paging", async () => {
   const cheap = await call<List>("get_products", { p_min: 1000, p_max: 2000, p_sort: "price-asc" });
   const prices = cheap.items.map((p) => p.price);
   assert.ok(prices.every((p) => p >= 1000 && p <= 2000));
-  assert.deepEqual(prices, [...prices].sort((a, b) => a - b));
+  assert.deepEqual(
+    prices,
+    [...prices].sort((a, b) => a - b),
+  );
 
   const sale = await call<List>("get_products", { p_on_sale: true, p_limit: 100 });
   assert.ok(sale.total > 0 && sale.items.every((p) => p.compareAtPrice! > p.price));
@@ -162,6 +173,217 @@ test("hidden products disappear everywhere", async () => {
   assert.deepEqual(await call("get_cart_variants", { p_ids: [variant.id] }), []);
   await assert.rejects(order([{ variantId: variant.id, quantity: 1 }], 0), /ITEM_UNAVAILABLE/);
   await db.query("update products set is_active = true where slug = 'volleyball'");
+});
+
+test("visitors cannot call admin functions or read private tables", async () => {
+  await assert.rejects(call("admin_orders"), /permission denied/);
+  await assert.rejects(
+    call("admin_save", { p_table: "coupons", p_id: null, p_data: {} }),
+    /permission denied/,
+  );
+  await assert.rejects(call("admin_login_allowed", { p_ip: "x" }), /permission denied/);
+  await assert.rejects(call("order_json"), /permission denied|does not exist/);
+  const { rows } = await db.query<{ name: string }>(
+    `select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname like 'admin%' and has_function_privilege('anon', p.oid, 'execute')`,
+  );
+  assert.deepEqual(rows, []);
+  for (const table of ["coupons", "subscribers", "admin_login_failures"]) {
+    await assert.rejects(
+      db.transaction(async (tx) => {
+        await tx.exec("set local role anon");
+        return tx.query(`select * from ${table}`);
+      }),
+      /permission denied/,
+    );
+  }
+});
+
+test("discount codes: checking, limits, ordering and cancelling", async () => {
+  const check = (code: string, subtotal: number) =>
+    call<{ ok: boolean; discount?: number; reason?: string }>("check_coupon", {
+      p_code: code,
+      p_subtotal: subtotal,
+    });
+  assert.deepEqual(await check("welcome10", 3000), { ok: true, code: "WELCOME10", discount: 300 });
+  assert.equal((await check("WELCOME10", 50000)).discount, 1000);
+  assert.equal((await check("WELCOME10", 100)).reason, "MIN_SUBTOTAL");
+  assert.equal((await check("NOPE", 3000)).reason, "NOT_FOUND");
+
+  await admin("admin_save", {
+    p_table: "coupons",
+    p_id: null,
+    p_data: { code: "ONCE", type: "fixed", value: 500, usage_limit: 1 },
+  });
+  const variant = await variantOf("volleyball");
+  const items = [{ variantId: variant.id, quantity: 1 }];
+  const total = variant.price - 500 + 250;
+  await assert.rejects(order(items, variant.price + 250, randomUUID(), "ONCE"), /PRICE_CHANGED/);
+  const placed = await order(items, total, randomUUID(), "once");
+  assert.equal((await check("ONCE", 3000)).reason, "USED_UP");
+  await assert.rejects(order(items, total, randomUUID(), "ONCE"), /COUPON_INVALID/);
+
+  const { rows } = await db.query<{ id: string }>("select id from orders where order_number = $1", [
+    placed.orderNumber,
+  ]);
+  const status = (p_status: string) => admin("admin_set_order_status", { p_id: rows[0].id, p_status });
+  await assert.rejects(admin("admin_delete_order", { p_id: rows[0].id }), /ORDER_NOT_CANCELLED/);
+  await status("cancelled");
+  await status("cancelled");
+  assert.equal((await variantOf("volleyball")).stock, variant.stock);
+  assert.equal((await check("ONCE", 3000)).ok, true);
+  await status("confirmed");
+  assert.equal((await variantOf("volleyball")).stock, variant.stock - 1);
+  await db.query("update product_variants set stock = 0 where id = $1", [variant.id]);
+  await status("cancelled");
+  await db.query("update product_variants set stock = 0 where id = $1", [variant.id]);
+  await assert.rejects(status("pending"), /OUT_OF_STOCK/);
+  await admin("admin_delete_order", { p_id: rows[0].id });
+});
+
+test("reviews wait for approval and know real buyers", async () => {
+  const send = (phone?: string) =>
+    call("submit_review", {
+      p_slug: "matte-black-mug",
+      p_name: "Sara",
+      p_rating: 4,
+      p_comment: "Good mug",
+      p_phone: phone,
+    });
+  await send("0300 1234567");
+  await send();
+  assert.deepEqual(await call("get_reviews", { p_slug: "matte-black-mug" }), []);
+  const { items } = await admin<{ items: { id: string; is_verified: boolean; product_name: string }[] }>(
+    "admin_list",
+    {
+      p_table: "reviews",
+      p_filter: "is_approved",
+      p_value: "false",
+    },
+  );
+  assert.equal(items.length, 2);
+  assert.deepEqual(items.map((r) => r.is_verified).sort(), [false, true]);
+  assert.equal(items[0].product_name, "Matte Black Mug");
+  await admin("admin_save", { p_table: "reviews", p_id: items[0].id, p_data: { is_approved: true } });
+  const product = await call<{ rating: number; reviewCount: number }>("get_product", {
+    p_slug: "matte-black-mug",
+  });
+  assert.equal(product.rating, 4);
+  assert.equal(product.reviewCount, 1);
+});
+
+test("popups follow their dates and the version moves with every change", async () => {
+  const version = () => call<number>("get_catalog_version");
+  const before = await version();
+  const id = await admin<string>("admin_save", {
+    p_table: "popups",
+    p_id: null,
+    p_data: { name: "Late", title: "Late", ends_at: "2020-01-01T00:00:00Z" },
+  });
+  assert.ok((await version()) > before);
+  const titles = async () => (await call<{ title: string }[]>("get_popups")).map((p) => p.title);
+  assert.ok(!(await titles()).includes("Late"));
+  await admin("admin_save", { p_table: "popups", p_id: id, p_data: { ends_at: null } });
+  assert.ok((await titles()).includes("Late"));
+  await admin("admin_delete", { p_table: "popups", p_id: id });
+  assert.ok(!(await titles()).includes("Late"));
+  await assert.rejects(admin("admin_save", { p_table: "orders", p_id: null, p_data: {} }), /UNKNOWN_TABLE/);
+});
+
+test("a product can be created, edited while it sells, and deleted", async () => {
+  const { rows } = await db.query<{ id: string }>("select id from categories where slug = 'bags'");
+  const base = {
+    category_id: rows[0].id,
+    name: "Test Bag",
+    slug: "test-bag",
+    price: 1000,
+    specs: { Material: "Jute" },
+  };
+  const id = await admin<string>("admin_save_product", {
+    p_id: null,
+    p_data: {
+      ...base,
+      images: [{ url: "/a.webp" }, { url: "/b.webp" }],
+      variants: [
+        { options: { Color: "Red" }, stock: 10 },
+        { options: { Color: "Blue" }, stock: 5 },
+      ],
+    },
+  });
+  type Saved = { images: { url: string }[]; variants: { id: string; stock: number }[] };
+  const saved = await admin<Saved>("admin_product", { p_id: id });
+  assert.deepEqual(
+    saved.images.map((i) => i.url),
+    ["/a.webp", "/b.webp"],
+  );
+  await order([{ variantId: saved.variants[0].id, quantity: 3 }], 3250);
+  await admin("admin_save_product", {
+    p_id: id,
+    p_data: {
+      ...base,
+      images: [{ url: "/b.webp" }],
+      variants: [{ id: saved.variants[0].id, options: { Color: "Red" }, stock: 12, stock_was: 10 }],
+    },
+  });
+  const edited = await admin<Saved>("admin_product", { p_id: id });
+  assert.deepEqual(
+    edited.variants.map((v) => v.stock),
+    [9],
+  );
+  assert.equal(edited.images.length, 1);
+  await assert.rejects(
+    admin("admin_save_product", { p_id: null, p_data: { ...base, variants: [{ stock: 1 }] } }),
+    /duplicate key/,
+  );
+  await admin("admin_delete_product", { p_id: id });
+  assert.equal(await call("get_product", { p_slug: "test-bag" }), null);
+});
+
+test("categories cannot loop or be deleted while in use", async () => {
+  const { rows } = await db.query<{ id: string; slug: string }>(
+    "select id, slug from categories where slug in ('home-kitchen', 'cookware')",
+  );
+  const parent = rows.find((r) => r.slug === "home-kitchen")!.id;
+  const child = rows.find((r) => r.slug === "cookware")!.id;
+  await assert.rejects(
+    admin("admin_save", { p_table: "categories", p_id: parent, p_data: { parent_id: child } }),
+    /CATEGORY_LOOP/,
+  );
+  await assert.rejects(admin("admin_delete", { p_table: "categories", p_id: child }), /foreign key|violates/);
+});
+
+test("dashboard, lists, settings and login limit", async () => {
+  type Dashboard = { revenue: number; orders: number; daily: { total: number }[]; topProducts: unknown[] };
+  const dashboard = await admin<Dashboard>("admin_dashboard", { p_days: 7 });
+  assert.equal(dashboard.daily.length, 7);
+  assert.equal(
+    dashboard.daily.reduce((n, d) => n + d.total, 0),
+    dashboard.revenue,
+  );
+  assert.ok(dashboard.orders >= 3 && dashboard.topProducts.length > 0);
+  const customers = await admin<{ items: { orders: number }[]; total: number }>("admin_customers");
+  assert.equal(customers.total, 1);
+  const orders = await admin<{ total: number }>("admin_orders", {
+    p_search: "test cust",
+    p_status: "pending",
+  });
+  assert.ok(orders.total >= 3);
+  assert.equal((await admin<{ total: number }>("admin_products", { p_status: "out" })).total >= 1, true);
+  assert.ok((await admin<{ total: number }>("admin_inventory", { p_low: true })).total > 0);
+
+  const settings = await admin<Record<string, unknown>>("admin_settings");
+  await admin("admin_save_settings", {
+    p_data: { ...settings, phone: "0300 1234567", announcements: ["Hi"] },
+  });
+  const shown = await call<{ phone: string; announcements: string[] }>("get_store_settings");
+  assert.deepEqual([shown.phone, shown.announcements], ["0300 1234567", ["Hi"]]);
+
+  const allowed = () => admin<boolean>("admin_login_allowed", { p_ip: "1.2.3.4" });
+  for (let i = 0; i < 10; i++) {
+    assert.equal(await allowed(), true);
+    await admin("admin_login_failed", { p_ip: "1.2.3.4" });
+  }
+  assert.equal(await allowed(), false);
 });
 
 // Last, because it empties the catalogue.

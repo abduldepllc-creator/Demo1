@@ -457,3 +457,26 @@ insert into public.product_variants (id, product_id, sku, options, price, stock,
 on conflict do nothing;
 
 commit;
+
+-- Demo slides, popups and a discount code. Change or delete them in the admin panel.
+begin;
+
+update public.store_settings
+   set announcements = array['Cash on delivery across Pakistan', 'Use code WELCOME10 for 10% off your first order', '7-day exchange on every order']
+ where id = 1 and announcements = '{}';
+
+insert into public.coupons (id, code, type, value, min_subtotal, max_discount) values
+  ('00000000-0000-4000-8000-00000000c001', 'WELCOME10', 'percent', 10, 2000, 1000)
+on conflict do nothing;
+
+insert into public.banners (id, title, subtitle, image_url, cta_label, cta_href, theme, sort_order) values
+  ('00000000-0000-4000-8000-00000000b001', 'A kitchen that works as hard as you', 'Cookware and appliances for everyday cooking, from karahi to chai.', '/images/products/countertop-blender.webp', 'Shop home & kitchen', '/category/home-kitchen', 'orange', 1),
+  ('00000000-0000-4000-8000-00000000b002', 'Match day starts here', 'Bats, balls and gear for the street, the park and the club.', '/images/products/cricket-bat.webp', 'Shop sports', '/category/sports', 'light', 2)
+on conflict do nothing;
+
+insert into public.popups (id, name, type, title, body, image_url, coupon_code, cta_label, cta_href, position, theme, trigger, trigger_value, frequency, pages, sort_order) values
+  ('00000000-0000-4000-8000-00000000a001', 'Welcome offer', 'coupon', '10% off your first order', 'Spend Rs. 2,000 or more and use this code at checkout.', '/images/products/navy-structured-handbag.webp', 'WELCOME10', 'Start shopping', '/products', 'center', 'navy', 'delay', 4, 'day', 'home', 1),
+  ('00000000-0000-4000-8000-00000000a002', 'Newsletter', 'newsletter', 'Hear about sales first', 'One short email when prices drop. No spam.', null, null, 'Sign me up', null, 'corner', 'light', 'scroll', 60, 'once', 'products', 2)
+on conflict do nothing;
+
+commit;

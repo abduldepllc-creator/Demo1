@@ -28,7 +28,8 @@ export function parseCatalogParams(raw: SearchParams): CatalogParams {
     const value = raw[key];
     return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
   };
-  const amount = (key: string) => (/^\d+$/.test(text(key)) ? Math.min(Number(text(key)), MAX_PRICE) : undefined);
+  const amount = (key: string) =>
+    /^\d+$/.test(text(key)) ? Math.min(Number(text(key)), MAX_PRICE) : undefined;
   return {
     q: text("q").slice(0, 100),
     sort: sortOptions.find((option) => option.value === text("sort"))?.value ?? "",

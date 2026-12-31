@@ -20,7 +20,7 @@ type Props = {
 export function FormField({ label, name, error, optional, hint, className, children }: Props) {
   // Next.js keeps earlier pages in the document, so a fixed id could appear twice.
   const id = useId();
-  const note = error ?? hint;
+  const note = error || hint;
   return (
     <div className={className}>
       <label htmlFor={id} className="mb-1.5 block font-medium">

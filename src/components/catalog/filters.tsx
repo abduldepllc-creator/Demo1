@@ -60,8 +60,26 @@ function FilterFields({ basePath, params, categories, onDone }: FilterProps & { 
         <fieldset>
           <legend className="font-semibold">Price (Rs.)</legend>
           <div className="mt-2 flex items-center gap-2">
-            <input name="min" type="number" inputMode="numeric" min={0} defaultValue={params.min} placeholder="From" aria-label="Lowest price" className="field px-2.5" />
-            <input name="max" type="number" inputMode="numeric" min={0} defaultValue={params.max} placeholder="To" aria-label="Highest price" className="field px-2.5" />
+            <input
+              name="min"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              defaultValue={params.min}
+              placeholder="From"
+              aria-label="Lowest price"
+              className="field px-2.5"
+            />
+            <input
+              name="max"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              defaultValue={params.max}
+              placeholder="To"
+              aria-label="Highest price"
+              className="field px-2.5"
+            />
           </div>
           <button type="submit" className="btn btn-outline mt-2 w-full">
             Apply price
@@ -106,7 +124,16 @@ export function CatalogToolbar(props: FilterProps) {
       <p aria-live="polite" className="w-full text-muted sm:w-auto">
         {total} {total === 1 ? "product" : "products"}
         {active > 0 && (
-          <Link href={catalogHref(basePath, { ...params, min: undefined, max: undefined, stock: false, sale: false })} className="link ml-4">
+          <Link
+            href={catalogHref(basePath, {
+              ...params,
+              min: undefined,
+              max: undefined,
+              stock: false,
+              sale: false,
+            })}
+            className="link ml-4"
+          >
             Clear filters
           </Link>
         )}

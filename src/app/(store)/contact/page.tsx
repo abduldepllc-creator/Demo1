@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/contact/contact-form";
+import { PageHero } from "@/components/ui/page-hero";
 import { site } from "@/config/site";
 import { getStoreSettings } from "@/lib/data/catalog";
 import { whatsappLink } from "@/lib/utils";
@@ -13,41 +14,51 @@ export const metadata: Metadata = {
 export default async function ContactPage() {
   const { address, phone, email, whatsapp } = await getStoreSettings();
   return (
-    <div className="container-page grid gap-12 pt-10 lg:grid-cols-[1.6fr_1fr]">
-      <div>
-        <h1 className="text-4xl font-semibold">Contact us</h1>
-        <p className="mt-2 mb-8 text-lg text-muted">
-          Ask about a product or an order. Include your order number if you have one.
-        </p>
-        <ContactForm />
+    <>
+      <PageHero
+        title="Contact us"
+        text="Ask about a product or an order. Include your order number if you have one."
+        crumbs={[{ label: "Contact us" }]}
+      />
+      <div className="container-page grid gap-12 lg:grid-cols-[1.6fr_1fr]">
+        <div>
+          <ContactForm />
+        </div>
+        <section className="on-navy relative isolate h-fit overflow-hidden rounded-2xl bg-navy-900 p-7 text-white">
+          <div aria-hidden className="k-arm absolute top-0 right-0 -z-10 h-full w-1/3 opacity-90" />
+          <h2 className="text-2xl font-semibold">{site.name}</h2>
+          <address className="mt-3 space-y-2 not-italic">
+            <p>{address ?? `${site.city}, ${site.country}`}</p>
+            {phone && (
+              <p>
+                <a
+                  className="font-semibold underline-offset-4 hover:underline"
+                  href={`tel:${phone.replace(/\s/g, "")}`}
+                >
+                  {phone}
+                </a>
+              </p>
+            )}
+            {whatsapp && (
+              <p>
+                <a
+                  className="font-semibold underline-offset-4 hover:underline"
+                  href={whatsappLink(whatsapp, `Hello ${site.name}, I have a question.`)}
+                >
+                  Chat on WhatsApp
+                </a>
+              </p>
+            )}
+            {email && (
+              <p>
+                <a className="font-semibold underline-offset-4 hover:underline" href={`mailto:${email}`}>
+                  {email}
+                </a>
+              </p>
+            )}
+          </address>
+        </section>
       </div>
-      <section className="h-fit rounded-2xl bg-surface p-7">
-        <h2 className="text-2xl font-semibold">{site.name}</h2>
-        <address className="mt-3 space-y-2 not-italic">
-          <p>{address ?? `${site.city}, ${site.country}`}</p>
-          {phone && (
-            <p>
-              <a className="link" href={`tel:${phone.replace(/\s/g, "")}`}>
-                {phone}
-              </a>
-            </p>
-          )}
-          {whatsapp && (
-            <p>
-              <a className="link" href={whatsappLink(whatsapp, `Hello ${site.name}, I have a question.`)}>
-                Chat on WhatsApp
-              </a>
-            </p>
-          )}
-          {email && (
-            <p>
-              <a className="link" href={`mailto:${email}`}>
-                {email}
-              </a>
-            </p>
-          )}
-        </address>
-      </section>
-    </div>
+    </>
   );
 }

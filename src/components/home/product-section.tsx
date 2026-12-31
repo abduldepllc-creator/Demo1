@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ProductGrid } from "@/components/product/product-grid";
+import { ProductRail } from "@/components/product/product-rail";
 import type { ProductCardData } from "@/types";
 
 export function ProductSection({
@@ -15,14 +15,14 @@ export function ProductSection({
 }) {
   if (products.length === 0) return null;
   return (
-    <section className="container-page mt-16 sm:mt-20">
-      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 className="text-3xl font-semibold">{title}</h2>
+    <section className="container-page reveal mt-14 sm:mt-20">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 className="text-3xl font-semibold italic sm:text-4xl">{title}</h2>
         <Link href={href} className="link">
           {linkLabel}
         </Link>
       </div>
-      <ProductGrid products={products} />
+      <ProductRail products={products} label={title} />
     </section>
   );
 }

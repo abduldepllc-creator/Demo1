@@ -10,6 +10,7 @@ export type StoreSettings = {
   facebookUrl: string | null;
   instagramUrl: string | null;
   tiktokUrl: string | null;
+  announcements: string[];
 };
 
 export type Category = {
@@ -39,6 +40,9 @@ export type ProductCardData = {
   inStock: boolean;
   /** Set only when the product has nothing to choose. */
   singleVariantId: string | null;
+  /** Average of the approved reviews, or null without any. */
+  rating: number | null;
+  reviewCount: number;
 };
 
 export type ProductVariant = {
@@ -95,6 +99,8 @@ export type Order = {
   customerName: string;
   city: string;
   subtotal: number;
+  couponCode: string | null;
+  discount: number;
   shippingFee: number;
   total: number;
   createdAt: string;
@@ -106,3 +112,51 @@ export type Order = {
     quantity: number;
   }[];
 };
+
+export type Review = {
+  id: string;
+  name: string;
+  rating: number;
+  comment: string;
+  verified: boolean;
+  reply: string | null;
+  createdAt: string;
+};
+
+export type Theme = "navy" | "orange" | "light";
+
+export type Banner = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string | null;
+  ctaLabel: string | null;
+  ctaHref: string | null;
+  theme: Theme;
+};
+
+export type Popup = {
+  id: string;
+  type: "promo" | "coupon" | "newsletter";
+  title: string;
+  body: string | null;
+  imageUrl: string | null;
+  couponCode: string | null;
+  ctaLabel: string | null;
+  ctaHref: string | null;
+  position: "center" | "corner" | "bar";
+  theme: Theme;
+  trigger: "delay" | "scroll" | "exit";
+  triggerValue: number;
+  frequency: "always" | "session" | "day" | "once";
+  pages: "all" | "home" | "products" | "cart";
+  version: number;
+};
+
+export type CouponCheck =
+  | { ok: true; code: string; discount: number }
+  | {
+      ok: false;
+      reason: "NOT_FOUND" | "EXPIRED" | "USED_UP" | "MIN_SUBTOTAL";
+      minSubtotal?: number;
+    };

@@ -13,11 +13,24 @@ export function TrackOrderForm() {
     <>
       <form action={action} noValidate className="grid items-start gap-5 sm:grid-cols-2">
         <FormField label="Order number" name="orderNumber" error={state.fields?.orderNumber}>
-          {(field) => <input {...field} defaultValue={state.values.orderNumber} placeholder="KK-100001" autoComplete="off" />}
+          {(field) => (
+            <input
+              {...field}
+              defaultValue={state.values.orderNumber}
+              placeholder="KK-100001"
+              autoComplete="off"
+            />
+          )}
         </FormField>
         <FormField label="Mobile number" name="phone" error={state.fields?.phone}>
           {(field) => (
-            <input {...field} type="tel" autoComplete="tel" defaultValue={state.values.phone} placeholder="0300 1234567" />
+            <input
+              {...field}
+              type="tel"
+              autoComplete="tel"
+              defaultValue={state.values.phone}
+              placeholder="0300 1234567"
+            />
           )}
         </FormField>
         <button type="submit" disabled={pending} className="btn btn-dark sm:col-span-2 sm:justify-self-start">

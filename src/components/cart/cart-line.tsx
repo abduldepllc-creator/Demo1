@@ -17,13 +17,19 @@ export function CartLineItem({ line, onNavigate }: { line: CartLine; onNavigate?
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex justify-between gap-3">
-          <Link href={`/product/${line.slug}`} onClick={onNavigate} className="leading-snug font-medium hover:text-navy-700">
+          <Link
+            href={`/product/${line.slug}`}
+            onClick={onNavigate}
+            className="leading-snug font-medium hover:text-navy-700"
+          >
             {line.name}
           </Link>
           <p className="font-semibold whitespace-nowrap">{formatPrice(line.price * line.quantity)}</p>
         </div>
         <p className="text-sm text-muted">
-          {[formatOptions(line.options), line.quantity > 1 && `${formatPrice(line.price)} each`].filter(Boolean).join(", ")}
+          {[formatOptions(line.options), line.quantity > 1 && `${formatPrice(line.price)} each`]
+            .filter(Boolean)
+            .join(", ")}
         </p>
         <div className="mt-2 flex items-center justify-between">
           {line.stock > 0 ? (
@@ -47,7 +53,9 @@ export function CartLineItem({ line, onNavigate }: { line: CartLine; onNavigate?
         </div>
         {line.quantity > line.stock && (
           <p role="alert" className="mt-1 text-sm font-medium text-danger">
-            {line.stock === 0 ? "Sold out. Remove it to continue." : `Only ${line.stock} left. Lower the quantity.`}
+            {line.stock === 0
+              ? "Sold out. Remove it to continue."
+              : `Only ${line.stock} left. Lower the quantity.`}
           </p>
         )}
       </div>

@@ -2,11 +2,14 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { callDb } from "@/lib/db";
 import type {
+  Banner,
   Category,
   CategoryNode,
+  Popup,
   Product,
   ProductList,
   ProductQuery,
+  Review,
   StoreSettings,
 } from "@/types";
 
@@ -91,4 +94,33 @@ export async function getProductSlugs(limit?: number) {
   cacheLife("hours");
   cacheTag(CATALOG_TAG);
   return callDb<{ slug: string; updatedAt: string }[]>("get_product_slugs", { p_limit: limit });
+}
+
+export async function getReviews(slug: string): Promise<Review[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+  return callDb<Review[]>("get_reviews", { p_slug: slug });
+}
+
+export async function getBanners(): Promise<Banner[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+  return callDb<Banner[]>("get_banners");
+}
+
+export async function getPopups(): Promise<Popup[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+  return callDb<Popup[]>("get_popups");
+}
+
+/** The catalogue version that the cached pages were made from. */
+export async function getCachedVersion(): Promise<number> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(CATALOG_TAG);
+  return callDb<number>("get_catalog_version");
 }

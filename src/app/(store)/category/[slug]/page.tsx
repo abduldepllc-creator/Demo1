@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProductListing, ProductListingSkeleton } from "@/components/catalog/product-listing";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { PageHero } from "@/components/ui/page-hero";
 import { getCategories, getCategoryContext } from "@/lib/data/catalog";
 import { parseCatalogParams, type SearchParams } from "@/lib/catalog-params";
 import type { Category } from "@/types";
@@ -57,46 +57,45 @@ async function CategoryContent({ params, searchParams }: Props) {
   const { category, ancestors, children } = context;
   return (
     <>
-      <Breadcrumbs
-        items={[
+      <PageHero
+        title={category.name}
+        text={category.description}
+        crumbs={[
           ...ancestors.map((a) => ({ label: a.name, href: `/category/${a.slug}` })),
           { label: category.name },
         ]}
-      />
-      <header className="mb-8">
-        <h1 className="text-4xl font-semibold">{category.name}</h1>
-        {category.description && <p className="mt-2 max-w-2xl text-lg text-muted">{category.description}</p>}
+      >
         {children.length > 0 && (
-          <ul className="mt-5 flex flex-wrap gap-2 lg:hidden">
+          <ul className="mt-5 flex flex-wrap gap-2">
             {children.map((child) => (
               <li key={child.id}>
-                <Link href={`/category/${child.slug}`} className="btn btn-outline">
+                <Link href={`/category/${child.slug}`} className="btn btn-ghost bg-navy-900/60">
                   {child.name}
                 </Link>
               </li>
             ))}
           </ul>
         )}
-      </header>
-      <Suspense fallback={<ProductListingSkeleton />}>
-        <Listing slug={slug} subcategories={children} searchParams={searchParams} />
-      </Suspense>
+      </PageHero>
+      <div className="container-page">
+        <Suspense fallback={<ProductListingSkeleton />}>
+          <Listing slug={slug} subcategories={children} searchParams={searchParams} />
+        </Suspense>
+      </div>
     </>
   );
 }
 
 export default function CategoryPage(props: Props) {
   return (
-    <div className="container-page">
-      <Suspense
-        fallback={
-          <div className="pt-16">
-            <ProductListingSkeleton />
-          </div>
-        }
-      >
-        <CategoryContent {...props} />
-      </Suspense>
-    </div>
+    <Suspense
+      fallback={
+        <div className="container-page pt-10">
+          <ProductListingSkeleton />
+        </div>
+      }
+    >
+      <CategoryContent {...props} />
+    </Suspense>
   );
 }

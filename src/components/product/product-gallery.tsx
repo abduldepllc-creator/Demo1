@@ -6,10 +6,23 @@ import type { ProductImage } from "@/types";
 
 export function ProductGallery({ images, name }: { images: ProductImage[]; name: string }) {
   const [index, setIndex] = useState(0);
+  const [origin, setOrigin] = useState<string | null>(null);
   const active = images[index];
   return (
     <div>
-      <div className="relative aspect-square overflow-hidden rounded-2xl bg-surface">
+      <div
+        // Moving the mouse over the photo zooms in on that spot.
+        onPointerMove={(event) => {
+          if (event.pointerType !== "mouse") return;
+          const box = event.currentTarget.getBoundingClientRect();
+          setOrigin(
+            `${((event.clientX - box.left) / box.width) * 100}% ${((event.clientY - box.top) / box.height) * 100}%`,
+          );
+        }}
+        onPointerLeave={() => setOrigin(null)}
+        className="relative isolate aspect-square overflow-hidden rounded-2xl bg-surface"
+      >
+        <div aria-hidden className="k-arm absolute inset-0 -z-10 opacity-15" />
         {active ? (
           <Image
             key={active.url}
@@ -19,7 +32,8 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
             sizes="(min-width: 1024px) 600px, 100vw"
             loading="eager"
             fetchPriority="high"
-            className="object-contain p-6 sm:p-10"
+            style={{ transformOrigin: origin ?? "center" }}
+            className={`animate-rise object-contain p-6 transition-[scale] duration-300 sm:p-10 ${origin ? "scale-180" : ""}`}
           />
         ) : (
           <p className="flex h-full items-center justify-center text-muted">No photo of {name} yet</p>

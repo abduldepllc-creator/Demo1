@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { TrackOrderForm } from "@/components/order/track-order-form";
+import { PageHero } from "@/components/ui/page-hero";
 
 export const metadata: Metadata = {
   title: "Track your order",
@@ -9,12 +10,17 @@ export const metadata: Metadata = {
 
 export default function TrackOrderPage() {
   return (
-    <div className="container-page max-w-3xl pt-10">
-      <h1 className="text-4xl font-semibold">Track your order</h1>
-      <p className="mt-2 mb-8 text-lg text-muted">
-        Enter your order number and the mobile number you ordered with.
-      </p>
-      <TrackOrderForm />
-    </div>
+    <>
+      <PageHero
+        title="Track your order"
+        text="Enter your order number and the mobile number you ordered with."
+        crumbs={[{ label: "Track your order" }]}
+      />
+      <div className="container-page">
+        <div className="mx-auto max-w-3xl">
+          <TrackOrderForm />
+        </div>
+      </div>
+    </>
   );
 }

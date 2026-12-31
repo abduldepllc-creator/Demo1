@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ProductListing, ProductListingSkeleton } from "@/components/catalog/product-listing";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { PageHero } from "@/components/ui/page-hero";
 import { getCategories } from "@/lib/data/catalog";
 import { parseCatalogParams, type SearchParams } from "@/lib/catalog-params";
 
@@ -18,30 +18,31 @@ async function Listing({ searchParams }: Props) {
   const title = params.q ? `Results for “${params.q}”` : params.sale ? "On sale" : "All products";
   return (
     <>
-      <h1 className="mb-8 text-4xl font-semibold break-words">{title}</h1>
-      <ProductListing
-        basePath="/products"
-        params={params}
-        categories={categories.filter((category) => !category.parentId)}
-      />
+      <PageHero title={title} crumbs={[{ label: title }]} />
+      <div className="container-page">
+        <ProductListing
+          basePath="/products"
+          params={params}
+          categories={categories.filter((category) => !category.parentId)}
+        />
+      </div>
     </>
   );
 }
 
 export default function ProductsPage({ searchParams }: Props) {
   return (
-    <div className="container-page">
-      <Breadcrumbs items={[{ label: "All products" }]} />
-      <Suspense
-        fallback={
-          <>
-            <div className="skeleton mb-8 h-10 w-64" />
+    <Suspense
+      fallback={
+        <>
+          <PageHero title="Products" crumbs={[{ label: "Products" }]} />
+          <div className="container-page">
             <ProductListingSkeleton />
-          </>
-        }
-      >
-        <Listing searchParams={searchParams} />
-      </Suspense>
-    </div>
+          </div>
+        </>
+      }
+    >
+      <Listing searchParams={searchParams} />
+    </Suspense>
   );
 }

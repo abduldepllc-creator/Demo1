@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchWishlist } from "@/actions/cart";
+import { fetchProductCards } from "@/actions/cart";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/product-grid";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useWishlist } from "@/stores/wishlist";
@@ -15,7 +15,7 @@ export function WishlistView() {
   useEffect(() => {
     if (!ready) return;
     // Loaded once; removing a product only hides it, so nothing is fetched again.
-    fetchWishlist(useWishlist.getState().slugs)
+    fetchProductCards(useWishlist.getState().slugs)
       .then(setProducts)
       .catch(() => setFailed(true));
   }, [ready]);

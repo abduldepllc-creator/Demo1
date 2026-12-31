@@ -9,7 +9,7 @@ export function WhatsAppButton({ number }: { number: string }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"
-      className="fixed right-4 bottom-4 z-20 flex size-14 items-center justify-center rounded-full bg-success text-white shadow-lg hover:bg-navy-900"
+      className="fixed right-4 bottom-20 z-20 flex size-14 items-center justify-center rounded-full bg-success text-white shadow-lg transition hover:scale-110 hover:bg-navy-900 lg:right-6 lg:bottom-6"
     >
       <MessageCircle aria-hidden className="size-7" />
     </a>

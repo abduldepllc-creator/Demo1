@@ -1,12 +1,13 @@
+import { ClipboardCheck, PackageCheck, PhoneCall, Truck } from "lucide-react";
 import Image from "next/image";
 import { formatOptions, formatPrice } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/types";
 
-const steps: { status: OrderStatus; label: string }[] = [
-  { status: "pending", label: "Received" },
-  { status: "confirmed", label: "Confirmed" },
-  { status: "shipped", label: "On its way" },
-  { status: "delivered", label: "Delivered" },
+const steps: { status: OrderStatus; label: string; icon: typeof Truck }[] = [
+  { status: "pending", label: "Received", icon: ClipboardCheck },
+  { status: "confirmed", label: "Confirmed", icon: PhoneCall },
+  { status: "shipped", label: "On its way", icon: Truck },
+  { status: "delivered", label: "Delivered", icon: PackageCheck },
 ];
 
 function OrderProgress({ status }: { status: OrderStatus }) {
@@ -15,14 +16,28 @@ function OrderProgress({ status }: { status: OrderStatus }) {
   }
   const current = steps.findIndex((step) => step.status === status);
   return (
-    <ol className="grid grid-cols-4 gap-2">
-      {steps.map((step, index) => (
+    <ol className="relative grid grid-cols-4">
+      <li
+        aria-hidden
+        className="absolute top-6 right-[12.5%] left-[12.5%] h-1 overflow-hidden rounded-full bg-line"
+      >
+        <span
+          className="block h-full bg-linear-to-r from-orange-500 to-gold-400"
+          style={{ width: `${(current / (steps.length - 1)) * 100}%` }}
+        />
+      </li>
+      {steps.map(({ status: step, label, icon: Icon }, index) => (
         <li
-          key={step.status}
+          key={step}
           aria-current={index === current ? "step" : undefined}
-          className={`border-t-4 pt-2 text-sm sm:text-base ${index <= current ? "border-orange-500 font-semibold" : "border-line text-muted"}`}
+          className={`relative flex flex-col items-center gap-2 text-center text-sm sm:text-base ${index <= current ? "font-semibold" : "text-muted"}`}
         >
-          {step.label}
+          <span
+            className={`flex size-13 items-center justify-center rounded-full border-4 border-white ${index <= current ? "bg-orange-500 text-navy-950" : "bg-line"} ${index === current ? "animate-pop" : ""}`}
+          >
+            <Icon aria-hidden className="size-5" />
+          </span>
+          {label}
         </li>
       ))}
     </ol>
@@ -49,7 +64,9 @@ export function OrderDetails({ order }: { order: Order }) {
         {order.items.map((item, index) => (
           <li key={index} className="flex items-center gap-4 py-3">
             <span className="relative size-16 shrink-0 rounded-lg bg-surface">
-              {item.image && <Image src={item.image} alt="" fill sizes="64px" className="object-contain p-1.5" />}
+              {item.image && (
+                <Image src={item.image} alt="" fill sizes="64px" className="object-contain p-1.5" />
+              )}
             </span>
             <span className="min-w-0 flex-1">
               {item.name}
@@ -57,7 +74,9 @@ export function OrderDetails({ order }: { order: Order }) {
                 {[formatOptions(item.options), `Quantity: ${item.quantity}`].filter(Boolean).join(", ")}
               </span>
             </span>
-            <span className="font-semibold whitespace-nowrap">{formatPrice(item.unitPrice * item.quantity)}</span>
+            <span className="font-semibold whitespace-nowrap">
+              {formatPrice(item.unitPrice * item.quantity)}
+            </span>
           </li>
         ))}
       </ul>
@@ -66,6 +85,12 @@ export function OrderDetails({ order }: { order: Order }) {
           <dt className="text-muted">Subtotal</dt>
           <dd>{formatPrice(order.subtotal)}</dd>
         </div>
+        {order.discount > 0 && (
+          <div className="flex justify-between text-success">
+            <dt>Discount ({order.couponCode})</dt>
+            <dd>-{formatPrice(order.discount)}</dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt className="text-muted">Delivery</dt>
           <dd>{order.shippingFee === 0 ? "Free" : formatPrice(order.shippingFee)}</dd>

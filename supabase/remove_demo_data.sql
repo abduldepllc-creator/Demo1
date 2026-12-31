@@ -1,4 +1,4 @@
--- Removes only the demo products and categories added by seed.sql.
+-- Removes only the demo products, categories, slides, popups and code added by seed.sql.
 -- Your own products, your own categories and all orders stay.
 -- A demo category is kept if one of your own products or categories uses it.
 
@@ -95,5 +95,11 @@ delete from public.categories c where id in (
 )
 and not exists (select 1 from public.products p where p.category_id = c.id)
 and not exists (select 1 from public.categories s where s.parent_id = c.id);
+
+delete from public.popups where id in ('00000000-0000-4000-8000-00000000a001', '00000000-0000-4000-8000-00000000a002');
+delete from public.banners where id in ('00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000b002');
+delete from public.coupons where id = '00000000-0000-4000-8000-00000000c001';
+-- The demo announcements mention the demo code. Write your own under Settings.
+update public.store_settings set announcements = '{}' where 'Use code WELCOME10 for 10% off your first order' = any (announcements);
 
 commit;

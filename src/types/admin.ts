@@ -1,0 +1,220 @@
+import type { OrderStatus, Popup, ProductOptions, Theme } from "./index";
+
+/** Admin data uses the database column names. */
+
+export type Page<T> = { items: T[]; total: number };
+
+export type Pulse = {
+  pendingOrders: number;
+  unreadMessages: number;
+  pendingReviews: number;
+  latestOrder: { id: string; number: string; name: string; total: number } | null;
+};
+
+export type OrderRow = {
+  id: string;
+  order_number: string;
+  customer_name: string;
+  phone: string;
+  city: string;
+  total: number;
+  status: OrderStatus;
+  created_at: string;
+  items: number;
+};
+
+export type Dashboard = {
+  revenue: number;
+  orders: number;
+  average: number;
+  customers: number;
+  previousRevenue: number;
+  previousOrders: number;
+  daily: { day: string; total: number; orders: number }[];
+  statuses: Partial<Record<OrderStatus, number>>;
+  topProducts: { id: string | null; name: string; image: string | null; quantity: number; revenue: number }[];
+  lowStock: { id: string; name: string; options: ProductOptions; stock: number }[];
+  recentOrders: Omit<OrderRow, "phone" | "items">[];
+};
+
+export type AdminOrder = {
+  id: string;
+  order_number: string;
+  status: OrderStatus;
+  customer_name: string;
+  phone: string;
+  email: string | null;
+  address: string;
+  city: string;
+  province: string;
+  notes: string | null;
+  admin_note: string | null;
+  subtotal: number;
+  coupon_code: string | null;
+  discount: number;
+  shipping_fee: number;
+  total: number;
+  created_at: string;
+  updated_at: string;
+  previous_orders: number;
+  items: {
+    id: string;
+    product_id: string | null;
+    product_name: string;
+    options: ProductOptions;
+    image_url: string | null;
+    unit_price: number;
+    quantity: number;
+  }[];
+};
+
+export type ProductRow = {
+  id: string;
+  name: string;
+  slug: string;
+  price: number;
+  compare_at_price: number | null;
+  is_active: boolean;
+  is_featured: boolean;
+  category_name: string;
+  stock: number;
+  variants: number;
+  image: string | null;
+};
+
+export type AdminProduct = {
+  id: string;
+  category_id: string;
+  name: string;
+  slug: string;
+  short_description: string | null;
+  description: string | null;
+  price: number;
+  compare_at_price: number | null;
+  specs: Record<string, string>;
+  keywords: string;
+  is_featured: boolean;
+  is_active: boolean;
+  updated_at: string;
+  images: { url: string; alt: string | null }[];
+  variants: {
+    id: string;
+    sku: string | null;
+    options: ProductOptions;
+    price: number | null;
+    stock: number;
+  }[];
+};
+
+export type InventoryRow = {
+  id: string;
+  product_id: string;
+  name: string;
+  sku: string | null;
+  options: ProductOptions;
+  stock: number;
+  image: string | null;
+};
+
+export type CustomerRow = {
+  phone: string;
+  name: string;
+  email: string | null;
+  city: string;
+  orders: number;
+  spent: number;
+  last_order: string;
+};
+
+type Row = { id: string; created_at: string };
+
+export type CategoryRow = Row & {
+  parent_id: string | null;
+  name: string;
+  slug: string;
+  description: string | null;
+  image_url: string | null;
+  sort_order: number;
+  is_active: boolean;
+  product_count: number;
+};
+
+export type CouponRow = Row & {
+  code: string;
+  type: "percent" | "fixed";
+  value: number;
+  min_subtotal: number;
+  max_discount: number | null;
+  usage_limit: number | null;
+  used_count: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+};
+
+export type BannerRow = Row & {
+  title: string;
+  subtitle: string | null;
+  image_url: string | null;
+  cta_label: string | null;
+  cta_href: string | null;
+  theme: Theme;
+  sort_order: number;
+  is_active: boolean;
+};
+
+export type PopupRow = Row & {
+  name: string;
+  type: Popup["type"];
+  title: string;
+  body: string | null;
+  image_url: string | null;
+  coupon_code: string | null;
+  cta_label: string | null;
+  cta_href: string | null;
+  position: Popup["position"];
+  theme: Theme;
+  trigger: Popup["trigger"];
+  trigger_value: number;
+  frequency: Popup["frequency"];
+  pages: Popup["pages"];
+  starts_at: string | null;
+  ends_at: string | null;
+  sort_order: number;
+  is_active: boolean;
+};
+
+export type ReviewRow = Row & {
+  product_name: string;
+  product_slug: string;
+  name: string;
+  rating: number;
+  comment: string;
+  is_verified: boolean;
+  is_approved: boolean;
+  reply: string | null;
+};
+
+export type MessageRow = Row & {
+  name: string;
+  phone: string;
+  email: string | null;
+  message: string;
+  is_read: boolean;
+};
+
+export type SubscriberRow = Row & { email: string };
+
+export type SettingsRow = {
+  shipping_fee: number;
+  free_shipping_threshold: number | null;
+  phone: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  address: string | null;
+  facebook_url: string | null;
+  instagram_url: string | null;
+  tiktok_url: string | null;
+  announcements: string[];
+  low_stock_threshold: number;
+};

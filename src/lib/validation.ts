@@ -42,6 +42,16 @@ export const trackOrderSchema = z.object({
   phone,
 });
 
+export const reviewSchema = z.object({
+  slug: z.string().min(1).max(200),
+  name: z.string().trim().min(2, "Enter your name").max(60, "This name is too long"),
+  rating: z.coerce.number("Choose a rating").int().min(1, "Choose a rating").max(5),
+  comment: z.string().trim().min(5, "Write a few words").max(1000, "Keep it under 1000 characters"),
+  phone: z.union([z.literal(""), phone]),
+});
+
+export const emailSchema = z.email("Enter a valid email").max(200);
+
 export type FieldErrors = Record<string, string>;
 
 /** The first message for each field. */

@@ -46,7 +46,7 @@ export function CategoryMenu({ categories }: { categories: CategoryNode[] }) {
           onClick={(event) => {
             if ((event.target as HTMLElement).closest("a")) setOpen(false);
           }}
-          className="absolute top-[calc(100%+0.5rem)] left-0 max-h-[70vh] w-[min(56rem,90vw)] columns-3 gap-8 overflow-y-auto rounded-xl border border-line bg-white p-6 shadow-xl"
+          className="animate-rise absolute top-[calc(100%+0.5rem)] left-0 max-h-[70vh] w-[min(56rem,90vw)] columns-3 gap-8 overflow-y-auto rounded-xl border border-line bg-white p-6 shadow-xl"
         >
           {categories.map((category) => (
             <div key={category.id} className="mb-6 break-inside-avoid">

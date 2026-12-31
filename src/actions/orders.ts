@@ -3,7 +3,7 @@
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { CATALOG_TAG } from "@/lib/data/catalog";
-import { placeOrder, trackOrder } from "@/lib/data/orders";
+import { checkCoupon, placeOrder, trackOrder } from "@/lib/data/orders";
 import {
   cartItemsSchema,
   checkoutSchema,
@@ -12,16 +12,17 @@ import {
   trackOrderSchema,
   type FieldErrors,
 } from "@/lib/validation";
-import type { Order } from "@/types";
+import type { CouponCheck, Order } from "@/types";
 
 export type CheckoutResult =
   | { ok: true; token: string }
-  | { ok: false; message: string; fields?: FieldErrors; cartChanged?: boolean };
+  | { ok: false; message: string; fields?: FieldErrors; cartChanged?: boolean; couponFailed?: boolean };
 
 const cartProblems: Record<string, string> = {
   CART_EMPTY: "Your cart is empty.",
   ITEM_UNAVAILABLE: "Something in your cart is no longer sold. Remove it to continue.",
   OUT_OF_STOCK: "There is not enough stock for something in your cart. Lower the quantity to continue.",
+  COUPON_INVALID: "This discount code can no longer be used. Check the new total, then order again.",
   PRICE_CHANGED: "A price changed since you opened this page. Check the new total, then order again.",
 };
 
@@ -30,6 +31,7 @@ export async function submitOrder(input: {
   customer: Record<string, string>;
   items: { variantId: string; quantity: number }[];
   expectedTotal: number;
+  coupon?: string;
 }): Promise<CheckoutResult> {
   const customer = checkoutSchema.safeParse(input?.customer);
   if (!customer.success) {
@@ -40,7 +42,12 @@ export async function submitOrder(input: {
     };
   }
   const order = z
-    .object({ idempotencyKey: z.uuid(), items: cartItemsSchema, expectedTotal: z.int().min(0) })
+    .object({
+      idempotencyKey: z.uuid(),
+      items: cartItemsSchema,
+      expectedTotal: z.int().min(0),
+      coupon: z.string().max(20).optional(),
+    })
     .safeParse(input);
   if (!order.success) return { ok: false, message: cartProblems.CART_EMPTY, cartChanged: true };
 
@@ -50,7 +57,14 @@ export async function submitOrder(input: {
     return { ok: true, token: placed.accessToken };
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    if (code in cartProblems) return { ok: false, message: cartProblems[code], cartChanged: true };
+    if (code in cartProblems) {
+      return {
+        ok: false,
+        message: cartProblems[code],
+        cartChanged: true,
+        couponFailed: code === "COUPON_INVALID",
+      };
+    }
     console.error("Order failed:", error);
     return {
       ok: false,
@@ -81,4 +95,12 @@ export async function findOrder(_: TrackState, form: FormData): Promise<TrackSta
     console.error("Tracking failed:", error);
     return { values, message: "We could not look up your order right now. Please try again." };
   }
+}
+
+export async function applyCoupon(code: string, subtotal: number): Promise<CouponCheck> {
+  const parsed = z
+    .object({ code: z.string().trim().min(1).max(20), subtotal: z.int().min(0) })
+    .safeParse({ code, subtotal });
+  if (!parsed.success) return { ok: false, reason: "NOT_FOUND" };
+  return checkCoupon(parsed.data.code, parsed.data.subtotal);
 }

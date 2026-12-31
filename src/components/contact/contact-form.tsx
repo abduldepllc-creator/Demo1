@@ -22,7 +22,13 @@ export function ContactForm() {
       </FormField>
       <FormField label="Mobile number" name="phone" error={state.fields?.phone}>
         {(field) => (
-          <input {...field} type="tel" autoComplete="tel" placeholder="0300 1234567" defaultValue={state.values.phone} />
+          <input
+            {...field}
+            type="tel"
+            autoComplete="tel"
+            placeholder="0300 1234567"
+            defaultValue={state.values.phone}
+          />
         )}
       </FormField>
       <FormField label="Email" name="email" optional error={state.fields?.email} className="sm:col-span-2">

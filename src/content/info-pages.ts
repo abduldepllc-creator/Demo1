@@ -55,7 +55,9 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
         },
         {
           heading: "Confirmation call",
-          text: ["We call the number on your order before we send it. If we cannot reach you, the order waits."],
+          text: [
+            "We call the number on your order before we send it. If we cannot reach you, the order waits.",
+          ],
         },
       ],
     },
@@ -78,7 +80,9 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
         },
         {
           heading: "What cannot be returned",
-          text: ["For hygiene reasons, opened beauty products and earrings can only be returned if they are faulty."],
+          text: [
+            "For hygiene reasons, opened beauty products and earrings can only be returned if they are faulty.",
+          ],
         },
       ],
     },
@@ -86,16 +90,23 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
       title: "Frequently asked questions",
       description: "Answers about ordering, paying and delivery.",
       sections: [
-        { heading: "Do I need an account?", text: ["No. Add products to your cart and fill in your address at checkout."] },
+        {
+          heading: "Do I need an account?",
+          text: ["No. Add products to your cart and fill in your address at checkout."],
+        },
         { heading: "How do I pay?", text: ["In cash, to the rider, when your order arrives."] },
         { heading: "How much is delivery?", text: [fee] },
         {
           heading: "Where is my order?",
-          text: ["Open “Track your order” and enter your order number with the mobile number you ordered with."],
+          text: [
+            "Open “Track your order” and enter your order number with the mobile number you ordered with.",
+          ],
         },
         {
           heading: "Can I change or cancel my order?",
-          text: ["Yes, until it is sent. Tell us during the confirmation call or contact us with your order number."],
+          text: [
+            "Yes, until it is sent. Tell us during the confirmation call or contact us with your order number.",
+          ],
         },
         {
           heading: "What if something is wrong with my order?",
@@ -141,7 +152,9 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
         },
         {
           heading: "Prices and payment",
-          text: ["Prices are in Pakistani rupees. The total at checkout, including delivery, is what you pay on delivery."],
+          text: [
+            "Prices are in Pakistani rupees. The total at checkout, including delivery, is what you pay on delivery.",
+          ],
         },
         {
           heading: "Products",

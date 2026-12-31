@@ -5,13 +5,13 @@ import { site } from "@/config/site";
 export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
   const trail = [{ label: "Home", href: "/" }, ...items];
   return (
-    <nav aria-label="Breadcrumb" className="py-4 text-sm text-muted">
+    <nav aria-label="Breadcrumb" className="py-4 text-sm opacity-85">
       <ol className="flex flex-wrap gap-x-2">
         {trail.map((item, index) => (
           <li key={item.label} className="flex gap-x-2">
             {index > 0 && <span aria-hidden>/</span>}
             {item.href ? (
-              <Link href={item.href} className="hover:text-navy-700 hover:underline">
+              <Link href={item.href} className="hover:underline">
                 {item.label}
               </Link>
             ) : (

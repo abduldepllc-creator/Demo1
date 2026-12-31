@@ -100,7 +100,13 @@ export function SearchBox({ id }: { id: string }) {
                   >
                     <span className="relative size-12 shrink-0 rounded-md bg-surface">
                       {product.images[0] && (
-                        <Image src={product.images[0].url} alt="" fill sizes="48px" className="object-contain p-1" />
+                        <Image
+                          src={product.images[0].url}
+                          alt=""
+                          fill
+                          sizes="48px"
+                          className="object-contain p-1"
+                        />
                       )}
                     </span>
                     <span className="min-w-0 flex-1 truncate">{product.name}</span>
@@ -110,7 +116,11 @@ export function SearchBox({ id }: { id: string }) {
               ))}
               {results.total > results.items.length && (
                 <li className="border-t border-line">
-                  <Link href={allResults} onClick={() => setOpen(false)} className="link block p-3 text-center">
+                  <Link
+                    href={allResults}
+                    onClick={() => setOpen(false)}
+                    className="link block p-3 text-center"
+                  >
                     See all {results.total} results
                   </Link>
                 </li>

@@ -1,62 +1,44 @@
 # Database
 
-Run the files in `migrations/` in order, then `seed.sql` for the demo products. If a migration reports that something "already exists", it has been run before.
+Run the files in `migrations/` in order, then `seed.sql` for the demo content. If a migration reports that something "already exists", it has been run before.
 
-Changes you make in Supabase appear on the website within a minute or two.
+Everyday work happens in the admin panel. Changes you make directly in Supabase also appear on the website, within a minute or two.
 
 ## Tables
 
 | Table | Contents |
 | --- | --- |
-| `store_settings` | One row: delivery fee, free delivery amount, contact details, social links |
-| `categories` | Categories. `parent_id` empty means a main category; otherwise it is a sub-category |
+| `store_settings` | One row: delivery fee, contact details, top bar messages, low stock limit |
+| `categories` | `parent_id` empty means a main category; otherwise it is a sub-category |
 | `products` | Name, texts, price, old price, specifications |
 | `product_images` | Photos of a product, in `sort_order` |
 | `product_variants` | What is sold: size or colour, SKU and stock |
 | `orders`, `order_items` | Customer orders |
-| `contact_messages` | Messages from the contact page |
+| `coupons`, `popups`, `banners` | Marketing content |
+| `reviews` | Visible after approval |
+| `subscribers`, `contact_messages` | Newsletter addresses and messages |
+| `catalog_version` | A number that rises with every visible change, so open pages know when to refresh |
+| `admin_login_failures` | Wrong passwords of the last minutes, to slow down guessing |
 
-## Add a category
-
-In **Table Editor > categories > Insert row**, fill in `name`, `slug` (`kids-toys`: small letters, numbers and dashes) and `sort_order`. For a sub-category, choose the parent in `parent_id`. Menus, filters, the home page and the sitemap update by themselves.
-
-## Add a product
-
-Until the admin panel is ready, change the values below and run it in the SQL Editor:
-
-```sql
-with product as (
-  insert into products (category_id, name, slug, short_description, price, compare_at_price)
-  select id, 'Cotton Kurta', 'cotton-kurta', 'Soft cotton for summer.', 2500, 3200
-  from categories where slug = 'mens-shirts'
-  returning id
-),
-photos as (
-  insert into product_images (product_id, url, sort_order)
-  select id, 'https://YOUR-PROJECT.supabase.co/storage/v1/object/public/products/kurta.jpg', 1
-  from product
-)
-insert into product_variants (product_id, options, stock, sort_order)
-select id, options::jsonb, stock, sort_order
-from product, (values
-  ('{"Size": "M"}', 10, 1),
-  ('{"Size": "L"}', 8, 2)
-) as v (options, stock, sort_order);
-```
-
-- Use `null` for `compare_at_price` when the product is not on sale.
-- For a product without sizes or colours, use one variant line: `('{}', 10, 1)`. Every product needs at least one, because stock is kept there.
-- Set `is_featured` to true to show a product at the top of the home page.
-- Set `is_active` to false to hide a product without deleting it.
-- For photos, create a **public** bucket named `products` under **Storage**, upload the photo and copy its URL.
-
-## Handle an order
-
-New orders are in the `orders` table with the status `pending`. Change `status` to `confirmed`, `shipped`, `delivered` or `cancelled`; the customer sees it on the tracking page. Cancelling does not put stock back, so raise `stock` in `product_variants` yourself.
+Uploaded photos are in the public storage bucket `media`.
 
 ## Permissions
 
-Visitors can read active products, categories and settings. They cannot read orders or messages. Orders are created by the `place_order` function, which checks stock and calculates every price itself.
+The website never touches tables directly. It calls functions:
+
+- Visitors can call only the functions listed at the end of `20261231000600_admin_functions.sql`. They read visible content and create orders, reviews, messages and sign-ups. `place_order` checks stock, coupon and prices itself.
+- Functions whose names start with `admin_` work only with the secret key, which only the server has.
+
+A new function is closed to visitors only if its migration says so. Add this line for each one, and grant it to `anon` when visitors need it:
+
+```sql
+revoke execute on function public.my_function(text) from public, anon, authenticated;
+grant execute on function public.my_function(text) to service_role;
+```
+
+## Orders
+
+Cancel orders in the admin panel, not in the table editor. The panel puts the pieces and the coupon back; the table editor does not.
 
 ## Change the database later
 
