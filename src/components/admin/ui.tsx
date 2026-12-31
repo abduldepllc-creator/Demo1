@@ -2,8 +2,9 @@ import { ImageOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { WhatsAppIcon } from "@/components/ui/whatsapp";
 import { orderStatuses } from "@/config/admin";
-import type { OrderStatus } from "@/types";
+import type { Order, OrderStatus } from "@/types";
 
 /** Building blocks of the admin pages. */
 
@@ -82,6 +83,17 @@ export function Pill({ className, children }: { className: string; children: Rea
     >
       {children}
     </span>
+  );
+}
+
+/** Marks an order that comes with a WhatsApp message. */
+export function ChannelBadge({ channel }: { channel: Order["channel"] }) {
+  if (channel !== "whatsapp") return null;
+  return (
+    <Pill className="items-center gap-1.5 bg-whatsapp/20 text-[#0b5c2c]">
+      <WhatsAppIcon className="size-4" />
+      WhatsApp
+    </Pill>
   );
 }
 

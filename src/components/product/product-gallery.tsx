@@ -7,6 +7,8 @@ import type { ProductImage } from "@/types";
 export function ProductGallery({ images, name }: { images: ProductImage[]; name: string }) {
   const [index, setIndex] = useState(0);
   const [origin, setOrigin] = useState<string | null>(null);
+  // The first photo shows at once; photos picked later slide in.
+  const [changed, setChanged] = useState(false);
   const active = images[index];
   return (
     <div>
@@ -29,11 +31,11 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
             src={active.url}
             alt={active.alt}
             fill
-            sizes="(min-width: 1024px) 600px, 100vw"
+            sizes="(min-width: 1024px) 560px, 85vw"
             loading="eager"
             fetchPriority="high"
             style={{ transformOrigin: origin ?? "center" }}
-            className={`animate-rise object-contain p-6 transition-[scale] duration-300 sm:p-10 ${origin ? "scale-180" : ""}`}
+            className={`${changed ? "animate-rise" : ""} object-contain p-6 transition-[scale] duration-300 sm:p-10 ${origin ? "scale-180" : ""}`}
           />
         ) : (
           <p className="flex h-full items-center justify-center text-muted">No photo of {name} yet</p>
@@ -47,7 +49,10 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
                 type="button"
                 aria-label={`Show photo ${i + 1} of ${images.length}`}
                 aria-current={i === index}
-                onClick={() => setIndex(i)}
+                onClick={() => {
+                  setIndex(i);
+                  setChanged(true);
+                }}
                 className={`relative block size-20 overflow-hidden rounded-lg border-2 bg-surface ${i === index ? "border-navy-700" : "border-transparent hover:border-line"}`}
               >
                 <Image src={image.url} alt="" fill sizes="80px" className="object-contain p-1.5" />

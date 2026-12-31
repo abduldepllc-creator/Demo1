@@ -1,10 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useUi } from "@/stores/ui";
 import type { Popup } from "@/types";
-import { PopupCard } from "./popup-card";
+
+const PopupCard = dynamic(() => import("./popup-card").then((m) => m.PopupCard));
 
 const key = (popup: Popup) => `kk-popup:${popup.id}:${popup.version}`;
 const DAY = 24 * 60 * 60 * 1000;

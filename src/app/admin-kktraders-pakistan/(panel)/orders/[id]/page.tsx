@@ -3,7 +3,7 @@ import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { OrderActions, OrderEditForm } from "@/components/admin/order-controls";
-import { PageFrame, Panel, StatusBadge, Thumb } from "@/components/admin/ui";
+import { ChannelBadge, PageFrame, Panel, StatusBadge, Thumb } from "@/components/admin/ui";
 import { ADMIN_PATH } from "@/config/admin";
 import { site } from "@/config/site";
 import { formatDateTime, isUuid, whatsappNumber } from "@/lib/admin-utils";
@@ -33,6 +33,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
         <span className="print:hidden">
           <StatusBadge status={order.status} />
         </span>
+        <ChannelBadge channel={order.channel} />
         <p className="text-muted">{formatDateTime(order.created_at)}</p>
         <div className="xl:ml-auto print:hidden">
           <OrderActions id={order.id} number={order.order_number} status={order.status} />

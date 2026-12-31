@@ -71,7 +71,7 @@ async function call(role: DbRole, name: string, args: Record<string, unknown>) {
   const { data, error } = await client.rpc(name, args);
   if (error?.code === "PGRST202") {
     throw new DbError(
-      `The database function "${name}" is missing. Run every file in supabase/migrations in the Supabase SQL editor.`,
+      `The database function "${name}" is missing. Run "npm run db:check" to see what to do.`,
     );
   }
   if (error) throw new DbError(error.message, error.code);

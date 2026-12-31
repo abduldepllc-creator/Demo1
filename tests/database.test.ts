@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { before, test } from "node:test";
 import type { PGlite } from "@electric-sql/pglite";
+import { buildSetup } from "../scripts/db-bundle.mjs";
 import { callLocalFunction, openLocalDatabase } from "../src/lib/db/local-database.ts";
 
 /** Runs the real migrations and seed in an in-memory Postgres. */
@@ -127,6 +128,22 @@ test("delivery is free from the threshold", async () => {
   const placed = await order([{ variantId: variant.id, quantity: 1 }], variant.price);
   const saved = await call<{ shippingFee: number }>("get_order", { p_token: placed.accessToken });
   assert.equal(saved.shippingFee, 0);
+});
+
+test("a WhatsApp order is marked, and only with its secret", async () => {
+  const mug = await variantOf("matte-black-mug");
+  const placed = await order([{ variantId: mug.id, quantity: 1 }], mug.price + 250);
+  const read = () => call<{ channel: string }>("get_order", { p_token: placed.accessToken });
+  await call("mark_whatsapp_order", { p_token: randomUUID() });
+  assert.equal((await read()).channel, "website");
+  await call("mark_whatsapp_order", { p_token: placed.accessToken });
+  assert.equal((await read()).channel, "whatsapp");
+  const list = await admin<{ items: { order_number: string; channel: string }[] }>("admin_orders");
+  assert.equal(list.items.find((o) => o.order_number === placed.orderNumber)?.channel, "whatsapp");
+});
+
+test("supabase/setup.sql is up to date (npm run db:bundle)", () => {
+  assert.equal(readFileSync("supabase/setup.sql", "utf8").replaceAll("\r\n", "\n"), buildSetup());
 });
 
 test("submitting twice creates one order", async () => {

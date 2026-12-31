@@ -5,10 +5,16 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Gives a slow server time to resize a photo. When the time runs out, the
+  // full-size photo is sent and remembered instead.
+  experimental: { imgOptTimeoutInSeconds: 30, imgOptConcurrency: 2 },
   partialPrefetching: true,
   // The local test database ships WebAssembly files that must not be bundled.
   serverExternalPackages: ["@electric-sql/pglite"],
   images: {
+    qualities: [70],
+    imageSizes: [64, 96, 128, 192, 256, 320, 384],
+    deviceSizes: [480, 640, 750, 828, 1080, 1200, 1920],
     minimumCacheTTL: 60 * 60 * 24 * 30,
     // Product photos uploaded to Supabase Storage.
     remotePatterns: [

@@ -11,7 +11,7 @@ import { WishlistButton } from "./wishlist-button";
 export function ProductCard({ product, eager = false }: { product: ProductCardData; eager?: boolean }) {
   const [image, hoverImage] = product.images;
   const discount = discountPercent(product.price, product.compareAtPrice);
-  const sizes = "(min-width: 1024px) 280px, 46vw";
+  const sizes = "(min-width: 640px) 272px, 44vw";
   return (
     <article className="group relative flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-white text-ink transition duration-300 ease-snap hover:-translate-y-1.5 hover:border-transparent hover:shadow-[0_22px_45px_-18px_rgb(10_26_68/0.4)]">
       <div className="relative isolate aspect-square overflow-hidden bg-surface">
@@ -27,6 +27,7 @@ export function ProductCard({ product, eager = false }: { product: ProductCardDa
             fill
             sizes={sizes}
             loading={eager ? "eager" : "lazy"}
+            fetchPriority={eager ? "high" : "auto"}
             className={`object-contain p-4 transition duration-500 ease-snap group-hover:scale-108 ${hoverImage ? "group-hover:opacity-0" : ""} ${product.inStock ? "" : "opacity-50"}`}
           />
         )}
@@ -36,7 +37,8 @@ export function ProductCard({ product, eager = false }: { product: ProductCardDa
             alt=""
             fill
             sizes={sizes}
-            className="object-contain p-4 opacity-0 transition duration-500 ease-snap group-hover:scale-108 group-hover:opacity-100"
+            // Only downloaded where there is a mouse to hover with.
+            className="hidden object-contain p-4 opacity-0 transition duration-500 ease-snap group-hover:scale-108 group-hover:opacity-100 [@media(hover:hover)]:block"
           />
         )}
         {!product.inStock ? (

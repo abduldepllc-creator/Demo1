@@ -1,4 +1,4 @@
--- K&K Traders: 5 of 6 - functions for the newer shop features.
+-- K&K Traders: 5 of 7 - functions for the newer shop features.
 
 begin;
 

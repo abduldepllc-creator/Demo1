@@ -6,6 +6,7 @@ import { cartHasProblem, cartSubtotal, useCart } from "@/stores/cart";
 import type { StoreSettings } from "@/types";
 import { CartLineItem } from "./cart-line";
 import { CartTotals } from "./cart-totals";
+import { CartWhatsApp } from "./cart-whatsapp";
 import { useCartSync } from "./use-cart-sync";
 
 export function CartView({ settings }: { settings: StoreSettings }) {
@@ -28,9 +29,12 @@ export function CartView({ settings }: { settings: StoreSettings }) {
         {problem ? (
           <p className="mt-5 font-medium text-danger">Fix the marked products to continue.</p>
         ) : (
-          <Link href="/checkout" className="btn btn-primary mt-5 min-h-12 w-full">
-            Checkout
-          </Link>
+          <>
+            <Link href="/checkout" className="btn btn-primary mt-5 min-h-12 w-full">
+              Checkout
+            </Link>
+            <CartWhatsApp settings={settings} className="mt-3 min-h-12 w-full" />
+          </>
         )}
         <Link href="/products" className="link mt-4 block text-center">
           Continue shopping

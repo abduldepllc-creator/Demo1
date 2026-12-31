@@ -18,6 +18,7 @@
   --color-muted: #56617f;
   --color-success: #11734b;
   --color-danger: #b42318;
+  --color-whatsapp: #25d366;
 
   --font-sans: var(--font-figtree), system-ui, sans-serif;
   --font-display: var(--font-kanit), system-ui, sans-serif;
@@ -60,7 +61,12 @@
   h1,
   h2,
   h3 {
-    @apply font-display text-balance;
+    @apply font-display;
+  }
+  /* Not on h3: every product card has one, and balancing them all is slow. */
+  h1,
+  h2 {
+    @apply text-balance;
   }
   button:not(:disabled),
   summary,
@@ -114,6 +120,10 @@
   }
   .btn-dark {
     @apply bg-navy-900 text-white hover:bg-navy-700 hover:shadow-[0_8px_24px_-8px_var(--color-navy-700)];
+  }
+  /* WhatsApp's own green, with dark text so it is easy to read. */
+  .btn-whatsapp {
+    @apply bg-whatsapp text-navy-950 hover:brightness-108 hover:shadow-[0_8px_24px_-8px_var(--color-whatsapp)];
   }
   .btn-outline {
     @apply border border-line bg-white text-ink hover:border-navy-700 hover:text-navy-700;
@@ -187,6 +197,15 @@
     opacity: 0.55;
     animation: streak 5s linear infinite;
   }
+  /* Phones get still light and fewer streaks: smoother, and easier on the battery. */
+  @media (width < 48rem) {
+    .aurora {
+      animation: none;
+    }
+    .speed-lines i:nth-child(even) {
+      display: none;
+    }
+  }
   @keyframes streak {
     from {
       transform: translate3d(-30vw, 0, 0);
@@ -199,10 +218,12 @@
   /* Sections rise into place as they are scrolled to. No JavaScript involved;
      browsers without support simply show the section. */
   @supports (animation-timeline: view()) {
-    .reveal {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 55%;
+    @media (width >= 48rem) {
+      .reveal {
+        animation: reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 55%;
+      }
     }
     @keyframes reveal {
       from {
@@ -210,6 +231,12 @@
         transform: translate3d(0, 3.5rem, 0);
       }
     }
+  }
+
+  /* Skips the work of drawing a section until it is about to be seen. */
+  .offscreen {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 32rem;
   }
 
   .marquee {
@@ -301,26 +328,118 @@
     background: var(--color-navy-900);
     animation: preloader-failsafe 0.4s 6s forwards;
   }
-  .preloader-logo {
-    animation: preloader-logo 0.8s var(--ease-snap) both;
+  .preloader-glow {
+    position: absolute;
+    inset: 10% -45% -10%;
+    background: radial-gradient(closest-side, rgb(255 122 0 / 0.4), transparent);
   }
-  .preloader-bar {
+  /* The bag drops in, then gives a little each time something lands in it. */
+  .preloader-bag {
+    transform-origin: 50% 100%;
+    animation:
+      preloader-bag 0.4s var(--ease-snap) both,
+      preloader-catch 0.22s 0.6s ease-out 4;
+  }
+  .preloader-good {
+    position: absolute;
+    top: 6.5rem;
+    left: calc(50% - 1.625rem);
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 1rem;
+    color: var(--color-navy-900);
+    animation: preloader-good 0.44s cubic-bezier(0.45, 0.05, 0.75, 0.6) both;
+  }
+  .preloader-words > span {
+    display: inline-block;
+    animation: rise 0.45s 0.45s var(--ease-snap) both;
+  }
+  .preloader-words > span + span {
+    animation-delay: 0.8s;
+  }
+  .preloader-road {
     transform-origin: left;
-    animation: preloader-bar 1.5s cubic-bezier(0.3, 0.2, 0.2, 1) both;
+    animation: preloader-road 1.35s 0.35s cubic-bezier(0.4, 0.1, 0.3, 1) both;
+  }
+  .preloader-van {
+    position: absolute;
+    inset: 0;
+    animation: preloader-van 1.35s 0.35s cubic-bezier(0.4, 0.1, 0.3, 1) both;
+  }
+  .preloader-van > svg {
+    animation: preloader-bounce 0.18s ease-in-out 9 alternate;
+  }
+  .preloader-house {
+    animation: preloader-house 0.5s 1.45s var(--ease-snap) both;
+  }
+  .preloader-step {
+    color: var(--color-gold-400);
+    animation: preloader-step 0.35s ease-out both;
+  }
+  /* Nothing moves behind it, so the page gets ready sooner. */
+  .preloader:not(.preloader-done) ~ main :is(.aurora, .speed-lines) {
+    display: none;
+  }
+  .preloader:not(.preloader-done) ~ main .animate-float {
+    animation: none;
   }
   .preloader-done {
     pointer-events: none;
     animation: preloader-exit 0.65s cubic-bezier(0.7, 0, 0.2, 1) forwards;
   }
-  @keyframes preloader-logo {
+  @keyframes preloader-bag {
     from {
       opacity: 0;
-      transform: translateX(-3rem) skewX(-14deg) scale(0.85);
+      transform: translateY(3rem) scale(0.8);
     }
   }
-  @keyframes preloader-bar {
+  @keyframes preloader-catch {
+    40% {
+      transform: scale(1.05, 0.94);
+    }
+  }
+  @keyframes preloader-good {
     from {
-      transform: scaleX(0);
+      transform: translate(var(--from), -62vh) rotate(var(--turn)) scale(1.15);
+    }
+    70% {
+      transform: translate(calc(var(--from) * 0.35), -4.5rem) rotate(calc(var(--turn) * 0.35)) scale(1);
+    }
+    to {
+      transform: translateY(0) scale(0.75);
+    }
+  }
+  @keyframes preloader-road {
+    from {
+      transform: scaleX(0.1);
+    }
+  }
+  @keyframes preloader-van {
+    from {
+      transform: translateX(10%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes preloader-bounce {
+    to {
+      transform: translateY(-2px);
+    }
+  }
+  @keyframes preloader-house {
+    from {
+      opacity: 0.4;
+    }
+    45% {
+      transform: scale(1.5);
+    }
+  }
+  @keyframes preloader-step {
+    from {
+      opacity: 0.35;
     }
   }
   /* Wipes away along the same slant as the K. */

@@ -1,16 +1,19 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchProduct } from "@/actions/cart";
 import { Drawer } from "@/components/ui/drawer";
 import { useUi } from "@/stores/ui";
-import type { Product } from "@/types";
-import { ProductGallery } from "./product-gallery";
-import { PurchasePanel } from "./purchase-panel";
+import type { Product, StoreSettings } from "@/types";
+
+// Downloaded when the first quick view opens.
+const ProductGallery = dynamic(() => import("./product-gallery").then((m) => m.ProductGallery));
+const PurchasePanel = dynamic(() => import("./purchase-panel").then((m) => m.PurchasePanel));
 
 /** A window with the photos, options and buy buttons of a product. */
-export function QuickView() {
+export function QuickView({ settings }: { settings: StoreSettings }) {
   const slug = useUi((state) => state.quickView);
   const setQuickView = useUi((state) => state.setQuickView);
   const [result, setResult] = useState<{ slug: string; product: Product | null } | null>(null);
@@ -48,7 +51,7 @@ export function QuickView() {
             <ProductGallery images={product.images} name={product.name} />
             <div>
               {product.shortDescription && <p className="mb-4 text-muted">{product.shortDescription}</p>}
-              <PurchasePanel product={product} whatsapp={null} productUrl="" onDone={close} />
+              <PurchasePanel product={product} settings={settings} onDone={close} />
               <Link href={`/product/${product.slug}`} onClick={close} className="link mt-5 inline-block">
                 See all details
               </Link>

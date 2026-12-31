@@ -9,11 +9,15 @@ import { LiveUpdates } from "@/components/effects/live-updates";
 import { Preloader } from "@/components/effects/preloader";
 import { PopupHost } from "@/components/popups/popup-host";
 import { QuickView } from "@/components/product/quick-view";
-import { getPopups, getStoreSettings } from "@/lib/data/catalog";
+import { getCachedVersion, getPopups, getStoreSettings } from "@/lib/data/catalog";
 import { StoreHydrator } from "@/stores/store-hydrator";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [settings, popups] = await Promise.all([getStoreSettings(), getPopups()]);
+  const [settings, popups, version] = await Promise.all([
+    getStoreSettings(),
+    getPopups(),
+    getCachedVersion(),
+  ]);
   return (
     <>
       <Preloader />
@@ -30,15 +34,15 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       </main>
       <SiteFooter />
       <CartDrawer settings={settings} />
-      <QuickView />
+      <QuickView settings={settings} />
       {/* These read the current address, which is not known while pages are prebuilt. */}
       <Suspense>
         <MobileNav />
         <PopupHost popups={popups} />
+        {settings.whatsapp && <WhatsAppButton number={settings.whatsapp} />}
       </Suspense>
       <BackToTop />
-      <LiveUpdates />
-      {settings.whatsapp && <WhatsAppButton number={settings.whatsapp} />}
+      <LiveUpdates version={version} />
     </>
   );
 }

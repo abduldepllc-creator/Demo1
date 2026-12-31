@@ -10,6 +10,7 @@ export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (
     !origin ||
+    !URL.canParse(origin) ||
     new URL(origin).host !== (request.headers.get("x-forwarded-host") ?? request.headers.get("host"))
   ) {
     return Response.json({ message: "Not allowed." }, { status: 403 });

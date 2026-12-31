@@ -96,6 +96,8 @@ export type Order = {
   orderNumber: string;
   status: OrderStatus;
   paymentMethod: "cod";
+  /** How the customer sent the order. */
+  channel: "website" | "whatsapp";
   customerName: string;
   city: string;
   subtotal: number;

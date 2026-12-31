@@ -27,7 +27,7 @@ export default async function HomePage() {
   const rows = await Promise.all(
     categories.slice(0, CATEGORY_ROWS).map(async (category) => ({
       category,
-      products: (await getProducts({ category: category.slug, inStock: true, limit: 12 })).items,
+      products: (await getProducts({ category: category.slug, inStock: true, limit: 8 })).items,
     })),
   );
   const withPhoto = featured.items.filter((product) => product.images.length > 0);
@@ -40,9 +40,9 @@ export default async function HomePage() {
     return picked;
   };
   const hero = take(withPhoto, 3);
-  const onSale = take(sale.items, 12);
-  const popular = take(withPhoto, 12);
-  const justIn = take(newest.items, 12);
+  const onSale = take(sale.items, 8);
+  const popular = take(withPhoto, 8);
+  const justIn = take(newest.items, 8);
 
   return (
     <>

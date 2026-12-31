@@ -4,10 +4,11 @@ import Link from "next/link";
 import { ListTabs } from "@/components/admin/list-tools";
 import { SalesChart } from "@/components/admin/sales-chart";
 import { Nothing, PageFrame, Panel, StatusBadge, Thumb } from "@/components/admin/ui";
+import { WhatsAppIcon } from "@/components/ui/whatsapp";
 import { ADMIN_PATH, orderStatuses } from "@/config/admin";
 import { formatDateTime, param, type RawParams } from "@/lib/admin-utils";
 import { hasWeakPassword } from "@/lib/auth";
-import { getDashboard } from "@/lib/data/admin";
+import { getDashboard, getSettings } from "@/lib/data/admin";
 import { formatOptions, formatPrice } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -47,7 +48,10 @@ function Change({ now, before }: { now: number; before: number }) {
 
 async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   const range = param(await searchParams, "days");
-  const data = await getDashboard(range === "7" ? 7 : range === "90" ? 90 : 30);
+  const [data, settings] = await Promise.all([
+    getDashboard(range === "7" ? 7 : range === "90" ? 90 : 30),
+    getSettings(),
+  ]);
   const tiles = [
     {
       label: "Sales",
@@ -67,6 +71,18 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
           <span>
             <strong>The admin password is a test password.</strong> Set a longer ADMIN_PASSWORD in .env.local
             before the website goes online. Until then, the online admin panel stays locked.
+          </span>
+        </p>
+      )}
+      {!settings.whatsapp && (
+        <p className="flex items-start gap-3 rounded-2xl bg-whatsapp/15 px-5 py-4 text-[#0b4a24]">
+          <WhatsAppIcon className="mt-0.5 size-5 shrink-0" />
+          <span>
+            <strong>Customers cannot order on WhatsApp yet.</strong> Add your WhatsApp number in{" "}
+            <Link href={`${ADMIN_PATH}/settings`} className="font-semibold underline">
+              Settings
+            </Link>{" "}
+            and the buttons appear on the website by themselves.
           </span>
         </p>
       )}

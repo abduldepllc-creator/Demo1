@@ -1,4 +1,4 @@
--- K&K Traders: 2 of 3 - who can read and write what.
+-- K&K Traders: 2 of 7 - who can read and write what.
 --
 -- Visitors can read the active catalogue. They have no direct access to orders
 -- or messages: those go through the functions in the next migration, which

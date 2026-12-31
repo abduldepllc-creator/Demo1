@@ -9,6 +9,8 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test tests/*.test.ts",
+    "db:check": "node scripts/db-check.mjs",
+    "db:bundle": "node scripts/db-bundle.mjs",
     "db:reset": "node -e \"require('fs').rmSync('.local-db',{recursive:true,force:true})\""
   },
   "dependencies": {

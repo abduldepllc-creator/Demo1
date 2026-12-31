@@ -81,7 +81,7 @@ export function SearchBox({ id }: { id: string }) {
       <button
         type="submit"
         aria-label="Search"
-        className="absolute top-1 right-1 flex size-9 items-center justify-center rounded-md text-navy-700 hover:bg-line"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-md text-navy-700 hover:bg-line"
       >
         <Search aria-hidden className="size-5" />
       </button>

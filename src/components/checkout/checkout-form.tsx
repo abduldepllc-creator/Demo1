@@ -9,11 +9,12 @@ import { CartTotals } from "@/components/cart/cart-totals";
 import { syncCart, useCartSync } from "@/components/cart/use-cart-sync";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormField } from "@/components/ui/form-field";
+import { WhatsAppIcon } from "@/components/ui/whatsapp";
 import { provinces } from "@/config/site";
 import { CouponField, useCoupon } from "./coupon-field";
 import { createUuid, formatOptions, formatPrice, shippingFor } from "@/lib/utils";
 import { cartHasProblem, cartSubtotal, useCart } from "@/stores/cart";
-import type { StoreSettings } from "@/types";
+import type { Order, StoreSettings } from "@/types";
 
 export function CheckoutForm({ settings }: { settings: StoreSettings }) {
   useCartSync();
@@ -24,6 +25,7 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
   const [message, setMessage] = useState("");
   const [placed, setPlaced] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [sending, setSending] = useState<Order["channel"]>("website");
   // The same cart keeps the same key, so trying again after a lost
   // connection cannot create a second order.
   const attempt = useRef({ cart: "", key: "" });
@@ -45,6 +47,9 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
+    const button = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const channel = button?.value === "whatsapp" ? "whatsapp" : "website";
+    setSending(channel);
     const customer = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, String(value)]));
     const items = lines.map(({ variantId, quantity }) => ({ variantId, quantity }));
     const cart = JSON.stringify([items, coupon.code]);
@@ -60,6 +65,7 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
           customer,
           items,
           expectedTotal: total,
+          channel,
           coupon: discount > 0 ? coupon.code : undefined,
         });
       } catch {
@@ -90,7 +96,15 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid items-start gap-10 lg:grid-cols-[1fr_24rem]">
+    <form
+      onSubmit={onSubmit}
+      // A corrected field stops being red at once.
+      onChange={({ target }) => {
+        const { name } = target as unknown as HTMLInputElement;
+        if (errors[name]) setErrors({ ...errors, [name]: "" });
+      }}
+      noValidate
+      className="grid items-start gap-10 lg:grid-cols-[1fr_24rem]">
       <div className="space-y-10">
         <fieldset className="grid gap-5 sm:grid-cols-2">
           <legend className="mb-4 font-display text-2xl font-semibold">Contact</legend>
@@ -200,8 +214,24 @@ export function CheckoutForm({ settings }: { settings: StoreSettings }) {
           disabled={pending || problem || coupon.checking}
           className="btn btn-primary mt-4 min-h-12 w-full"
         >
-          {pending ? "Placing order…" : "Place order"}
+          {pending && sending === "website" ? "Placing order…" : "Place order"}
         </button>
+        {settings.whatsapp && (
+          <>
+            <button
+              type="submit"
+              value="whatsapp"
+              disabled={pending || problem || coupon.checking}
+              className="btn btn-whatsapp mt-3 min-h-12 w-full"
+            >
+              <WhatsAppIcon className="size-5 shrink-0" />
+              {pending && sending === "whatsapp" ? "Placing order…" : "Order on WhatsApp"}
+            </button>
+            <p className="mt-2 text-sm text-muted">
+              With WhatsApp we save your order first. You then send it to us as a ready-made message.
+            </p>
+          </>
+        )}
         <p className="mt-3 text-sm text-muted">
           By ordering you agree to our{" "}
           <Link href="/info/terms" className="underline">

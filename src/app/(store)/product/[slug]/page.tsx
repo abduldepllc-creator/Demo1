@@ -91,7 +91,7 @@ async function ProductContent({ params }: Props) {
             {product.shortDescription && (
               <p className="mt-3 mb-5 text-lg text-muted">{product.shortDescription}</p>
             )}
-            <PurchasePanel product={product} whatsapp={settings.whatsapp} productUrl={url} />
+            <PurchasePanel product={product} settings={settings} />
             <ul className="mt-8 space-y-3 border-t border-line pt-6">
               <li className="flex gap-3">
                 <Truck aria-hidden className="size-6 shrink-0 text-orange-500" />

@@ -32,7 +32,7 @@ const groups: { title: string; fields: Field[] }[] = [
         label: "WhatsApp",
         half: true,
         optional: true,
-        hint: "Shows the green WhatsApp button on the website.",
+        hint: "Switches on “Order on WhatsApp” everywhere in the shop. Orders are sent to this number.",
       },
       { name: "email", label: "Email", optional: true },
       { name: "address", label: "Shop address", type: "textarea", optional: true },

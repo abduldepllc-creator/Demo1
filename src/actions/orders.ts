@@ -2,8 +2,8 @@
 
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
-import { CATALOG_TAG } from "@/lib/data/catalog";
-import { checkCoupon, placeOrder, trackOrder } from "@/lib/data/orders";
+import { STOCK_TAG } from "@/lib/data/catalog";
+import { checkCoupon, markWhatsAppOrder, placeOrder, trackOrder } from "@/lib/data/orders";
 import {
   cartItemsSchema,
   checkoutSchema,
@@ -32,6 +32,7 @@ export async function submitOrder(input: {
   items: { variantId: string; quantity: number }[];
   expectedTotal: number;
   coupon?: string;
+  channel?: Order["channel"];
 }): Promise<CheckoutResult> {
   const customer = checkoutSchema.safeParse(input?.customer);
   if (!customer.success) {
@@ -47,13 +48,20 @@ export async function submitOrder(input: {
       items: cartItemsSchema,
       expectedTotal: z.int().min(0),
       coupon: z.string().max(20).optional(),
+      channel: z.enum(["website", "whatsapp"]).default("website"),
     })
     .safeParse(input);
   if (!order.success) return { ok: false, message: cartProblems.CART_EMPTY, cartChanged: true };
 
   try {
     const placed = await placeOrder({ ...order.data, customer: customer.data });
-    revalidateTag(CATALOG_TAG, "max");
+    if (order.data.channel === "whatsapp") {
+      // The order is safe already, so a problem here must not look like a failed order.
+      await markWhatsAppOrder(placed.accessToken).catch((error) =>
+        console.error("Order was not marked as a WhatsApp order:", error),
+      );
+    }
+    revalidateTag(STOCK_TAG, "max");
     return { ok: true, token: placed.accessToken };
   } catch (error) {
     const code = error instanceof Error ? error.message : "";

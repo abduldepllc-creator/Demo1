@@ -3,7 +3,7 @@ import { Download } from "lucide-react";
 import Link from "next/link";
 import { ListSearch, ListTabs } from "@/components/admin/list-tools";
 import { StatusSelect } from "@/components/admin/order-controls";
-import { AdminPagination, Nothing, PageFrame, Panel } from "@/components/admin/ui";
+import { AdminPagination, ChannelBadge, Nothing, PageFrame, Panel } from "@/components/admin/ui";
 import { ADMIN_PATH, orderStatuses } from "@/config/admin";
 import { formatDateTime, pageParam, param, type RawParams } from "@/lib/admin-utils";
 import { ADMIN_PAGE_SIZE, getOrders } from "@/lib/data/admin";
@@ -52,6 +52,9 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
                   </Link>
                   <span className="ml-3 text-sm text-muted md:ml-0 md:block">
                     {formatDateTime(order.created_at)}
+                  </span>
+                  <span className="ml-3 md:mt-1 md:ml-0 md:block">
+                    <ChannelBadge channel={order.channel} />
                   </span>
                 </td>
                 <td data-label="Customer">

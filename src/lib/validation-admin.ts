@@ -168,7 +168,8 @@ export const settingsSchema = z.object({
   free_shipping_threshold: optionalPositive,
   phone: optional(30),
   whatsapp: optional(20)
-    .transform((value) => value?.replace(/\D/g, "").replace(/^0(?=3)/, "92") ?? null)
+    // 0300..., +92 300..., 0092 300... and +92 (0)300... all become 92300...
+    .transform((value) => value?.replace(/\D/g, "").replace(/^(0092|920|92|0)?(?=3\d{9}$)/, "92") ?? null)
     .refine((value) => value === null || /^\d{10,15}$/.test(value), "Enter a full number, like 923001234567"),
   email: z.union([z.literal("").transform(() => null), z.null(), z.email("Enter a valid email")]),
   address: optional(300),

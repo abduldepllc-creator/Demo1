@@ -19,6 +19,13 @@ import type {
  */
 export const CATALOG_TAG = "catalog";
 
+/**
+ * Products also carry this tag, for orders that only change the stock. Refreshing
+ * CATALOG_TAG in the background there would undo the immediate refresh after an
+ * admin change, and pages would show the old price once more.
+ */
+export const STOCK_TAG = "stock";
+
 export async function getStoreSettings(): Promise<StoreSettings> {
   "use cache";
   cacheLife("minutes");
@@ -65,7 +72,7 @@ export async function getCategoryContext(slug: string) {
 export async function getProducts(query: ProductQuery): Promise<ProductList> {
   "use cache";
   cacheLife("minutes");
-  cacheTag(CATALOG_TAG);
+  cacheTag(CATALOG_TAG, STOCK_TAG);
   return callDb<ProductList>("get_products", {
     p_category: query.category,
     p_search: query.search,
@@ -85,7 +92,7 @@ export async function getProducts(query: ProductQuery): Promise<ProductList> {
 export async function getProduct(slug: string): Promise<Product | null> {
   "use cache";
   cacheLife("minutes");
-  cacheTag(CATALOG_TAG);
+  cacheTag(CATALOG_TAG, STOCK_TAG);
   return callDb<Product | null>("get_product", { p_slug: slug });
 }
 

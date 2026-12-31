@@ -122,9 +122,9 @@ export function HeroSlider({ products, banners }: { products: ProductCardData[];
                     alt={product.name}
                     width={500}
                     height={500}
-                    sizes="(min-width: 768px) 24vw, 45vw"
+                    sizes="(min-width: 768px) 22vw, 40vw"
                     loading="eager"
-                    fetchPriority={index === 0 ? "high" : "auto"}
+                    fetchPriority="high"
                     style={{ animationDelay: spots[index].delay }}
                     className="animate-float drop-shadow-2xl"
                   />
@@ -163,7 +163,7 @@ export function HeroSlider({ products, banners }: { products: ProductCardData[];
                       src={banner.imageUrl}
                       alt=""
                       fill
-                      sizes="(min-width: 768px) 50vw, 90vw"
+                      sizes="(min-width: 768px) 45vw, 72vw"
                       className="animate-float object-contain drop-shadow-2xl"
                     />
                   </div>
@@ -174,7 +174,7 @@ export function HeroSlider({ products, banners }: { products: ProductCardData[];
         </div>
       </div>
       {count > 1 && (
-        <div className="container-page absolute inset-x-0 bottom-3 z-10 flex items-center justify-center gap-2 md:bottom-6 md:justify-start">
+        <div className="container-page absolute inset-x-0 bottom-3 z-10 flex items-center justify-center gap-1 md:bottom-6 md:justify-start">
           <button
             type="button"
             aria-label="Previous slide"
@@ -190,7 +190,7 @@ export function HeroSlider({ products, banners }: { products: ProductCardData[];
               aria-label={`Slide ${index + 1}`}
               aria-current={index === selected}
               onClick={() => embla?.scrollTo(index)}
-              className="flex h-10 items-center px-1"
+              className="flex h-11 min-w-8 items-center justify-center px-1"
             >
               <span
                 className={`block h-2 -skew-x-[30deg] shadow transition-all duration-300 ${index === selected ? "w-11 bg-gold-400" : "w-5 bg-white"}`}

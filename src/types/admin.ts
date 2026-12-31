@@ -1,4 +1,4 @@
-import type { OrderStatus, Popup, ProductOptions, Theme } from "./index";
+import type { Order, OrderStatus, Popup, ProductOptions, Theme } from "./index";
 
 /** Admin data uses the database column names. */
 
@@ -19,6 +19,7 @@ export type OrderRow = {
   city: string;
   total: number;
   status: OrderStatus;
+  channel: Order["channel"];
   created_at: string;
   items: number;
 };
@@ -34,13 +35,14 @@ export type Dashboard = {
   statuses: Partial<Record<OrderStatus, number>>;
   topProducts: { id: string | null; name: string; image: string | null; quantity: number; revenue: number }[];
   lowStock: { id: string; name: string; options: ProductOptions; stock: number }[];
-  recentOrders: Omit<OrderRow, "phone" | "items">[];
+  recentOrders: Omit<OrderRow, "phone" | "items" | "channel">[];
 };
 
 export type AdminOrder = {
   id: string;
   order_number: string;
   status: OrderStatus;
+  channel: Order["channel"];
   customer_name: string;
   phone: string;
   email: string | null;

@@ -6,6 +6,7 @@ import { cartSubtotal, useCart } from "@/stores/cart";
 import type { StoreSettings } from "@/types";
 import { CartLineItem } from "./cart-line";
 import { CartTotals } from "./cart-totals";
+import { CartWhatsApp } from "./cart-whatsapp";
 
 export function CartDrawer({ settings }: { settings: StoreSettings }) {
   const { lines, isOpen, setOpen } = useCart();
@@ -36,6 +37,7 @@ export function CartDrawer({ settings }: { settings: StoreSettings }) {
                 Checkout
               </Link>
             </div>
+            <CartWhatsApp settings={settings} className="mt-3 w-full" />
           </div>
         </>
       )}

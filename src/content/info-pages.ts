@@ -94,7 +94,17 @@ export function getInfoPage(slug: InfoSlug, settings: StoreSettings): InfoPage {
           heading: "Do I need an account?",
           text: ["No. Add products to your cart and fill in your address at checkout."],
         },
-        { heading: "How do I pay?", text: ["In cash, to the rider, when your order arrives."] },
+        ...(settings.whatsapp
+          ? [
+              {
+                heading: "Can I order on WhatsApp?",
+                text: [
+                  "Yes. Press “Order on WhatsApp” on a product, in your cart or at checkout. Your order is written for you as a message, so you only press send.",
+                ],
+              },
+            ]
+          : []),
+        { heading: "How do I pay?", text: ["In cash, in Pakistani rupees, to the rider when your order arrives."] },
         { heading: "How much is delivery?", text: [fee] },
         {
           heading: "Where is my order?",

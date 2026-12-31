@@ -7,7 +7,7 @@ import type { ProductCardData } from "@/types";
 export function SaleBand({ products }: { products: ProductCardData[] }) {
   if (products.length === 0) return null;
   return (
-    <section className="on-navy relative isolate mt-16 bg-navy-900 py-16 text-white [clip-path:polygon(0_0,100%_3rem,100%_100%,0_calc(100%-3rem))] sm:mt-24 sm:py-24">
+    <section className="offscreen on-navy relative isolate mt-16 bg-navy-900 py-16 text-white [clip-path:polygon(0_0,100%_3rem,100%_100%,0_calc(100%-3rem))] sm:mt-24 sm:py-24">
       <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
         <div className="aurora" />
         <SpeedLines />

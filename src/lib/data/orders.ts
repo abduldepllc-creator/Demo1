@@ -24,6 +24,11 @@ export function placeOrder(input: {
   });
 }
 
+/** Tells the shop to expect a WhatsApp message about this order. */
+export function markWhatsAppOrder(token: string) {
+  return callDb<null>("mark_whatsapp_order", { p_token: token });
+}
+
 export function getOrder(token: string) {
   return callDb<Order | null>("get_order", { p_token: token });
 }

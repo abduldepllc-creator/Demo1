@@ -44,7 +44,10 @@ export async function ProductListing({
       <div>
         <CatalogToolbar {...filters} />
         {items.length > 0 ? (
-          <ProductGrid products={items} eagerCount={5} />
+          <>
+            <h2 className="sr-only">Products</h2>
+            <ProductGrid products={items} eagerCount={4} />
+          </>
         ) : (
           <EmptyState
             title="No products match"

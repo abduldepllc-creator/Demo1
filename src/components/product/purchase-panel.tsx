@@ -5,22 +5,22 @@ import { useState } from "react";
 import { StickyBuyBar } from "./sticky-buy-bar";
 import { ShareButton } from "@/components/ui/share-button";
 import { QuantityInput } from "@/components/ui/quantity-input";
-import { formatOptions, formatPrice, whatsappLink } from "@/lib/utils";
+import { WhatsAppLink } from "@/components/ui/whatsapp";
+import { site } from "@/config/site";
+import { cartMessage } from "@/lib/whatsapp";
 import { useCart } from "@/stores/cart";
-import type { Product, ProductOptions } from "@/types";
+import type { Product, ProductOptions, StoreSettings } from "@/types";
 import { Price } from "./price";
 import { WishlistButton } from "./wishlist-button";
 
 /** Price, options, quantity and the buy buttons. */
 export function PurchasePanel({
   product,
-  whatsapp,
-  productUrl,
+  settings,
   onDone,
 }: {
   product: Product;
-  whatsapp: string | null;
-  productUrl: string;
+  settings: StoreSettings;
   /** Called after adding, to close the quick view. */
   onDone?: () => void;
 }) {
@@ -40,6 +40,7 @@ export function PurchasePanel({
   const variant = variants.find((v) => matches(v.options, selected));
   const stock = variant?.stock ?? 0;
   const amount = Math.max(1, Math.min(quantity, stock));
+  const price = variant?.price ?? product.price;
 
   function addToCart() {
     if (!variant) return;
@@ -60,7 +61,7 @@ export function PurchasePanel({
 
   return (
     <div>
-      <Price large price={variant?.price ?? product.price} compareAt={product.compareAtPrice} />
+      <Price large price={price} compareAt={product.compareAtPrice} />
 
       {optionNames.map((name) => {
         const values = [...new Set(variants.map((v) => v.options[name]).filter(Boolean))];
@@ -128,23 +129,21 @@ export function PurchasePanel({
       {!onDone && (
         <StickyBuyBar
           name={product.name}
-          price={variant?.price ?? product.price}
+          price={price}
           disabled={stock === 0}
           onAdd={addToCart}
         />
       )}
-      {whatsapp && (
-        <a
-          href={whatsappLink(
-            whatsapp,
-            `Hello, I want to order ${product.name}${optionNames.length ? ` (${formatOptions(selected)})` : ""}, ${formatPrice(variant?.price ?? product.price)}. ${productUrl}`,
-          )}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn btn-outline mt-3 w-full"
+      {settings.whatsapp && stock > 0 && (
+        <WhatsAppLink
+          number={settings.whatsapp}
+          message={cartMessage([{ name: product.name, options: selected, quantity: amount, price }], settings, {
+            link: `${site.url}/product/${product.slug}`,
+          })}
+          className="mt-3 min-h-12 w-full"
         >
           Order on WhatsApp
-        </a>
+        </WhatsAppLink>
       )}
     </div>
   );

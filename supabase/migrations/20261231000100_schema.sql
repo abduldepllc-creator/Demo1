@@ -1,5 +1,5 @@
--- K&K Traders: 1 of 3 - tables, constraints and indexes.
--- Run the files in this folder in order, then run supabase/seed.sql.
+-- K&K Traders: 1 of 7 - tables, constraints and indexes.
+-- Run the files in this folder in order, or all at once with supabase/setup.sql.
 
 begin;
 

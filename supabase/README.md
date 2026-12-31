@@ -1,6 +1,6 @@
 # Database
 
-Run the files in `migrations/` in order, then `seed.sql` for the demo content. If a migration reports that something "already exists", it has been run before.
+For a new project, run `setup.sql`, then `seed.sql` for the demo content. `setup.sql` is all files of `migrations/` joined together, and refuses to run on a database that is already set up. `npm run db:check` tells you whether everything is in place.
 
 Everyday work happens in the admin panel. Changes you make directly in Supabase also appear on the website, within a minute or two.
 
@@ -13,7 +13,7 @@ Everyday work happens in the admin panel. Changes you make directly in Supabase 
 | `products` | Name, texts, price, old price, specifications |
 | `product_images` | Photos of a product, in `sort_order` |
 | `product_variants` | What is sold: size or colour, SKU and stock |
-| `orders`, `order_items` | Customer orders |
+| `orders`, `order_items` | Customer orders. `channel` is `whatsapp` when the customer sent it there |
 | `coupons`, `popups`, `banners` | Marketing content |
 | `reviews` | Visible after approval |
 | `subscribers`, `contact_messages` | Newsletter addresses and messages |
@@ -26,7 +26,7 @@ Uploaded photos are in the public storage bucket `media`.
 
 The website never touches tables directly. It calls functions:
 
-- Visitors can call only the functions listed at the end of `20261231000600_admin_functions.sql`. They read visible content and create orders, reviews, messages and sign-ups. `place_order` checks stock, coupon and prices itself.
+- Visitors can call only the functions listed at the end of `20261231000600_admin_functions.sql`, and `mark_whatsapp_order`. They read visible content and create orders, reviews, messages and sign-ups. `place_order` checks stock, coupon and prices itself.
 - Functions whose names start with `admin_` work only with the secret key, which only the server has.
 
 A new function is closed to visitors only if its migration says so. Add this line for each one, and grant it to `anon` when visitors need it:
@@ -42,4 +42,4 @@ Cancel orders in the admin panel, not in the table editor. The panel puts the pi
 
 ## Change the database later
 
-Add a new file to `migrations/` with a later number. Do not edit a file that has already been run in Supabase.
+Add a new file to `migrations/` with a later number. Do not edit a file that has already been run in Supabase. Then run `npm run db:bundle`, so `setup.sql` stays complete.
